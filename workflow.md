@@ -26,9 +26,10 @@ Nhân viên có thể tiếp quản từ Agent bất kỳ lúc nào; transcript 
 ## Contract checklist
 
 - Final passenger message mới được điền hoặc sửa: điểm đi, điểm đến, ngày đi, số hành khách, chuyến đã chọn, họ tên và số điện thoại Việt Nam.
-- Mỗi giá trị được trích xuất phải giữ `evidenceMessageIds` của tin nhắn hành khách liên quan.
+- Mỗi giá trị được trích xuất phải giữ `fieldEvidenceMessageIds` theo khóa trường; mapping chuẩn được định nghĩa tại `specs/api-contracts.md`.
 - Bản nháp đi qua các trạng thái `collecting`, `trip_proposed`, `awaiting_confirmation`, `confirmed`.
-- `confirmed` chỉ hợp lệ khi đủ dữ liệu bắt buộc, có xác nhận rõ ràng và có một `bookingCode`.
+- `awaiting_confirmation` và `confirmed` chỉ hợp lệ khi đủ cả bảy trường bắt buộc và hợp lệ, với evidence từ tin nhắn final của hành khách cho giá trị hiện tại của từng trường, cùng một bản tóm tắt.
+- `confirmed` còn cần xác nhận rõ ràng và đúng một `bookingCode`.
 - Xác nhận lặp lại không tạo mã mới: trả lại mã đã tồn tại.
 
 ## Chạy và kiểm tra

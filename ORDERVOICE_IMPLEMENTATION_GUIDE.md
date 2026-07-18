@@ -15,7 +15,7 @@ Demo chuẩn là **Sài Gòn → Đà Lạt**, hai hành khách, chuyến buổi
 3. Chỉ xử lý một tin nhắn **final** của hành khách để cập nhật booking draft.
 4. Khám phá tuyến và đề xuất một chuyến từ danh mục tĩnh hoặc provider-sourced data đã được bật.
 5. Thu thập lần lượt điểm đi, điểm đến, ngày đi, số hành khách, chuyến đã chọn, họ tên và số điện thoại Việt Nam.
-6. Lưu evidence message ID cho mọi giá trị được điền từ hội thoại.
+6. Lưu `fieldEvidenceMessageIds` theo từng trường cho mọi giá trị được điền từ hội thoại, theo hợp đồng chuẩn tại `specs/api-contracts.md`.
 7. Đọc lại tóm tắt trước khi yêu cầu xác nhận rõ ràng.
 8. Khi hành khách hoặc nhân viên được ủy quyền xác nhận, cấp đúng một `bookingCode`. Xác nhận lặp lại phải trả về mã hiện hữu.
 
@@ -39,12 +39,13 @@ type BookingDraft = {
   selectedTrip: BusTrip | null
   passengerName: string | null
   vietnamesePhone: string | null
-  evidenceMessageIds: string[]
+  /** Canonical field-keyed evidence mapping; see specs/api-contracts.md. */
+  fieldEvidenceMessageIds: Partial<Record<RequiredBookingField, string>>
   bookingCode: string | null
 }
 ```
 
-`confirmed` chỉ được tạo khi đủ các trường bắt buộc, tóm tắt đã được đưa ra và có xác nhận rõ ràng. Agent không được tự xác nhận. Không sử dụng transcript tạm thời hoặc tin nhắn từ Agent/nhân viên để suy ra dữ liệu hành khách.
+`awaiting_confirmation` và `confirmed` đều yêu cầu đủ bảy trường hợp lệ (điểm đi, điểm đến, ngày đi, số hành khách, chuyến đã chọn, họ tên, số điện thoại Việt Nam), cùng evidence theo từng trường từ tin nhắn final của hành khách hỗ trợ giá trị hiện tại và tóm tắt đã được đưa ra. `confirmed` còn yêu cầu xác nhận rõ ràng và đúng một `bookingCode`. Agent không được tự xác nhận. Không sử dụng transcript tạm thời hoặc tin nhắn từ Agent/nhân viên để suy ra dữ liệu hành khách.
 
 ## Ranh giới kỹ thuật
 

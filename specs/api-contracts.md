@@ -26,6 +26,8 @@ type CallMessage = {
   id: string
   conversationId: string
   role: CallRole
+  /** Persisted identity of the person or service that authored this message. */
+  authorId: string
   text: string
   createdAt: string
   channel: 'voice' | 'text' | 'preset'
@@ -109,7 +111,7 @@ confirmBooking(
 
 1. Validate the seven required values, the summary, and the field-level final-passenger-message evidence described above. A new confirmation must start from `awaiting_confirmation`; `confirmed` is accepted only to validate a repeat confirmation for code reuse.
 2. Resolve `confirmationEventId`; it must exist, belong to the draft conversation, have `kind === 'explicit_booking_confirmation'`, and identify a persisted final message in the same conversation. That message's role must match `input.actor`.
-3. If `input.actor === 'staff'`, require `staffAuthorization`, then verify `active === true`, `permission === 'booking:confirm'`, and that its `conversationId` and `staffId` match the confirmation event's `conversationId` and `actorId`. Passenger confirmation must be represented by a passenger event and cannot borrow staff authorization.
+3. If `input.actor === 'staff'`, require the confirmation message's `authorId` to equal `ConfirmationEvent.actorId`, then require `staffAuthorization` and verify `active === true`, `permission === 'booking:confirm'`, and that its `conversationId` and `staffId` match the confirmation event's `conversationId` and `actorId`. Passenger confirmation must be represented by a passenger event and cannot borrow staff authorization.
 4. Only after these checks, return the existing `bookingCode` when present; otherwise atomically issue one code, persist it, and set the draft to `confirmed`. Concurrent successful retries must observe the same persisted code.
 
 This contract makes confirmation explicit: the Agent cannot manufacture a confirmation event or autonomously call `confirmBooking`.
