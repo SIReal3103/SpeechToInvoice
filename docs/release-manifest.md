@@ -34,7 +34,7 @@ Any displayed booking code, seat assignment, or **Đã giữ vé** label is dete
 
 The current public-demo contract uses `auto`, `customer`, `travelDateLabel`, `phone`, and a flat `evidenceMessageIds` array. It does not persist field-level evidence, explicit confirmation events, staff authorization, or scoped idempotency inputs.
 
-The separately named **target credentialed-pilot safety contract** uses `agent`, `passenger`, `travelDate`, `vietnamesePhone`, and `fieldEvidenceMessageIds`. It adds persisted confirmation/authorization checks and server-derived scoped idempotency with request and accepted-summary hashes. That target is not release evidence for this public demo; its detailed behavior is in [`../specs/api-contracts.md`](../specs/api-contracts.md).
+The separately named **Pilot Contract v1 — target credentialed pilot** uses `agent`, `passenger`, `travelDate`, `vietnamesePhone`, and `fieldEvidenceMessageIds`. It adds persisted confirmation/authorization checks and server-derived scoped idempotency with request and accepted-summary hashes. That target is not release evidence for this public demo; its detailed behavior is in [`../specs/api-contracts.md`](../specs/api-contracts.md).
 
 ## Pilot boundaries
 

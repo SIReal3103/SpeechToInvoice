@@ -1,7 +1,7 @@
 # SpeechToInvoice bus-ticket voice-demo design
 
 **Date:** 2026-07-18  
-**Status:** Historical design for the shipped browser demo; target pilot safety controls are documented separately.
+**Status:** Historical design for the shipped browser demo; Pilot Contract v1 — target credentialed pilot safety controls are documented separately.
 
 ## Goal
 
@@ -34,7 +34,7 @@ The result is not an inventory hold or issued ticket. There is no payment, deliv
 
 ## Pilot seam
 
-LiveKit, external ASR/TTS, telephony, and database persistence remain credentialed pilots. The target pilot adds `agent`/`passenger` roles, `travelDate`, `vietnamesePhone`, per-field `fieldEvidenceMessageIds`, persisted confirmation/authorization, and scoped idempotency. It needs its own server-side credentials, durable worker/runtime, health checks, and recorded smoke evidence before it is described as operational.
+LiveKit, external ASR/TTS, telephony, and database persistence remain credentialed pilots. Pilot Contract v1 — target credentialed pilot adds `agent`/`passenger` roles, `travelDate`, `vietnamesePhone`, per-field `fieldEvidenceMessageIds`, persisted confirmation/authorization, and scoped idempotency. It needs its own server-side credentials, durable worker/runtime, health checks, and recorded smoke evidence before it is described as operational.
 
 ## Verification
 

@@ -16,10 +16,10 @@ Provide a browser-only Vietnamese booking demo in which a passenger and customer
 
 ### 2. Deterministic booking agent
 
-- Parse supported route, passenger count, trip choice, name, phone, and explicit confirmation.
+- Parse supported route, passenger count, trip choice, name, phone, and keyword/manual confirmation.
 - Ask concise clarification for unsupported or missing information.
-- Reuse the same deterministic code on duplicate confirmation.
-- Test extraction, clarification, confirmation gate, and idempotency.
+- Reuse the same deterministic code through in-memory booking-code reuse, not scoped idempotency.
+- Test extraction, clarification, keyword/manual confirmation, and in-memory booking-code reuse, not scoped idempotency.
 
 ### 3. Dual workspace
 

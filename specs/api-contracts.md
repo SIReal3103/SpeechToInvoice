@@ -2,7 +2,7 @@
 
 > **Status after TASK-003 integration:** current source contract is the versioned `vedi.events` schema in `packages/contracts/src/index.ts`, used by `/call`, `/staff`, LiveKit data and the Agent worker. The first contract below is retained only as the historical pre-TASK-003 browser demo. Current runtime mapping is documented in [`../docs/current-vs-target-architecture.md`](../docs/current-vs-target-architecture.md).
 
-This document names the historical browser contract and the stricter credentialed-pilot safety target. Neither section overrides current source schemas.
+This document names the historical browser contract and **Pilot Contract v1 — target credentialed pilot**. Neither section overrides current source schemas.
 
 ## Historical web surface
 
@@ -63,9 +63,9 @@ Once an in-memory draft is confirmed, `confirmBooking` returns that same draft a
 
 Trip data is static in the public demo. Any displayed code, seats, fare, or **Đã giữ vé** state is deterministic demonstration output, not a ticket, inventory hold, or availability promise.
 
-## Target credentialed-pilot safety contract (v1)
+## Pilot Contract v1 — target credentialed pilot
 
-This is the named target contract for a credentialed, persistent pilot. It intentionally uses a separate schema namespace and names from the public demo: `agent` rather than `auto`, `passenger` rather than `customer`, `travelDate` rather than `travelDateLabel`, `vietnamesePhone` rather than `phone`, and `fieldEvidenceMessageIds` rather than `evidenceMessageIds`.
+Pilot Contract v1 — target credentialed pilot intentionally uses a separate schema namespace and names from the public demo: `agent` rather than `auto`, `passenger` rather than `customer`, `travelDate` rather than `travelDateLabel`, `vietnamesePhone` rather than `phone`, and `fieldEvidenceMessageIds` rather than `evidenceMessageIds`.
 
 ```ts
 type PilotCallMode = 'agent' | 'human'
@@ -125,17 +125,17 @@ type PilotConfirmBookingInput = {
 }
 ```
 
-For the target pilot, `awaiting_confirmation` and `confirmed` require all seven `PilotRequiredBookingField` values, a current field-to-final-passenger-message entry for each value, and a persisted summary. `timeWindow`, fare, and seat assignments remain derived summary data rather than readiness prerequisites.
+For Pilot Contract v1 — target credentialed pilot, `awaiting_confirmation` and `confirmed` require all seven `PilotRequiredBookingField` values, a current field-to-final-passenger-message entry for each value, and a persisted summary. `timeWindow`, fare, and seat assignments remain derived summary data rather than readiness prerequisites.
 
 `confirmPilotBooking` must resolve a persisted explicit confirmation event in the same conversation. A staff actor must have a matching active, conversation-bound `booking:confirm` authorization. The server derives the idempotency scope from the conversation, draft, actor role, and actor ID, stores that scope with the caller's `idempotencyKey`, a normalized `requestHash`, and the accepted-summary hash.
 
-| Retry case | Required target-pilot behavior |
+| Retry case | Required Pilot Contract v1 — target credentialed pilot behavior |
 |---|---|
 | Same scope, same key, same normalized payload and accepted summary | Return the originally accepted booking code. |
 | Same scope and key, changed payload or accepted summary | Reject with `IDEMPOTENCY_CONFLICT`; do not return or create a code. |
 | Same raw key in another server-derived scope | Reject with `IDEMPOTENCY_SCOPE_CONFLICT`; do not disclose or return another scope's code. |
 
-The persistent pilot command must make this decision transactionally, with uniqueness on `(idempotencyScope, idempotencyKey)`. See `docs/data-model.md` for the target storage design.
+The Pilot Contract v1 — target credentialed pilot command must make this decision transactionally, with uniqueness on `(idempotencyScope, idempotencyKey)`. See `docs/data-model.md` for the target storage design.
 
 ## Provider boundary and exclusions
 
