@@ -4,6 +4,8 @@
 **Verified:** 2026-07-18, Asia/Ho_Chi_Minh  
 **Production:** [https://ordervoice-vn.vercel.app/console](https://ordervoice-vn.vercel.app/console)
 
+> **Release truth:** Public release verifies deterministic demo behavior only. Any booking code, seat assignment (including `A05, A06`) and visible **Đã giữ vé** label are simulated output; none is an inventory hold, issued ticket or ticket guarantee. The UI is not release-safe inventory behavior.
+
 ## Scope commits
 
 | Commit | Nội dung |
@@ -23,7 +25,7 @@
 | Hai phía khách và chăm sóc | `components/bus-call/{customer-call-card,care-desk-card}.tsx` | Console component test + Chromium surface E2E |
 | Human không auto reply | `bus-call-workspace.tsx` mode boundary | Unit test và Human Chromium flow có `message-agent = 0` |
 | Agent tự trả lời và nói | booking core + `device-speech.ts` | Unit speech spy + Auto Chromium flow |
-| Booking hai ghế hoàn chỉnh | `packages/core/src/bus-booking.ts` | Core tests + E2E mã `VD-240718-xxxx`, ghế `A05, A06` |
+| Booking hai ghế mô phỏng xác định trước | `packages/core/src/bus-booking.ts` | Core tests + E2E mã `VD-240718-xxxx`, ghế `A05, A06`; không phải inventory hold hoặc vé thật |
 | Confirm gate/idempotency | `canConfirmBooking`, `confirmBooking` | Core duplicate-confirm test + disabled UI state |
 | Browser voice fallback | `use-speech-recognition.ts` | Unsupported/final utterance tests + hydration regression |
 | Apple-like shared design | CSS tokens, shared UI, `/design-system` | Design E2E, desktop/mobile/dark browser checks |
@@ -47,7 +49,7 @@ tracked credential-pattern scan        PASS, no filename match
 
 - Desktop `/console`: meaningful content, no framework error overlay, no page errors.
 - Native Web Speech capability: no React hydration recoverable error after regression fix.
-- Auto flow: confirmed `VD-240718-3677`, two seats `A05, A06`.
+- Auto flow cho kịch bản xác định trước **Sài Gòn → Đà Lạt, two passengers, evening departure**: output mô phỏng `VD-240718-3677`, two seats `A05, A06`; không phải inventory hold, vé đã phát hành hoặc bảo đảm vé.
 - Human flow: staff reply visible, zero Agent messages, manual confirmation succeeds.
 - Mobile 390 × 844: customer/care sections stack; no horizontal overflow.
 - Dark preference: `color-scheme: dark`, semantic canvas/surface tokens resolve correctly.
@@ -74,7 +76,7 @@ tracked credential-pattern scan        PASS, no filename match
 | Build region | `iad1`, prebuilt artifact |
 | Health | `/api/health` trả `{"status":"ok"}` qua `vercel curl` |
 | Landing/design | VéĐi copy và design route render trên production |
-| Auto smoke | Mã `VD-240718-3677`, ghế `A05, A06`, 4 Agent messages, không overlay |
+| Auto smoke | Kịch bản **Sài Gòn → Đà Lạt, hai hành khách, chuyến buổi tối**: output mô phỏng mã `VD-240718-3677`, ghế `A05, A06`, 4 Agent messages, không overlay; không inventory hold/bảo đảm vé |
 | Human smoke | Manual staff reply + confirm, 0 Agent messages, không overlay |
 | Error scan | `vercel logs --level error --since 1h`: không có error log |
 

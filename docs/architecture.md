@@ -4,7 +4,7 @@ SpeechToInvoice is a Vietnamese AI voice-agent bus-ticket booking workspace. A p
 
 ## System context and runtime profiles
 
-The **public demo** is the shipped, credential-free profile: both sides appear in one browser, text/preset input is guaranteed, and browser STT/TTS is optional. It does not claim remote media, PSTN, real inventory, payment, Neon connectivity, or provider success.
+The **public demo** is the shipped, credential-free profile: both sides appear in one browser, text/preset input is guaranteed, and browser STT/TTS is optional. It does not claim remote media, PSTN, real inventory, payment, Neon connectivity, or provider success. Any shown booking code, assigned seat (including `A05, A06`) and visible **Đã giữ vé** label are deterministic simulated-demo output only: they are never an inventory hold, issued ticket or ticket guarantee.
 
 The **credentialed pilot** is the target profile: passenger and staff can use separate devices through a LiveKit room; a separate Agent worker processes realtime turns with VALSEA-first ASR and optional LLM/TTS adapters. It exists only after credentials, consent and smoke evidence are available.
 
@@ -48,6 +48,8 @@ Passenger panel + staff panel (same browser)
 
 Automatic mode permits the deterministic Agent to reply. Human mode leaves the same session and draft open, stops automatic replies, and lets staff respond. Text and presets remain available if microphone permission, STT or TTS is unavailable.
 
+The canonical deterministic scenario is **Sài Gòn → Đà Lạt, two passengers, evening departure**. It is a repeatable interaction fixture, not evidence of seat availability. The public-demo UI must not be described as release-safe inventory behavior.
+
 ## Credentialed-pilot containers
 
 ```text
@@ -66,8 +68,8 @@ Next.js issues server-signed, short-lived room tokens after role checks. The wor
 3. The booking application/core applies a final passenger message, records field-level evidence, and proposes a trip/summary when all required facts are valid.
 4. Automatic mode replies from the Agent; human mode lets staff reply or correct the conversation without inventing passenger facts.
 5. A passenger submits a persisted explicit confirmation event, or an authorized staff actor submits one bound to the same session.
-6. Core validates all seven facts, their final passenger-message references, the summary and the confirmation event. One transaction stores an immutable confirmed snapshot and booking code for the idempotency key.
-7. A retry returns the existing booking code; failure never produces a second code or a false confirmed state.
+6. Core validates all seven facts, their final passenger-message references, the summary and the confirmation record. One transaction stores the immutable confirmed snapshot and booking code only for an accepted, scoped idempotency command.
+7. An exact scoped retry returns the existing booking code; a changed request, summary or scope for the same key is rejected. Failure never produces a second code or a false confirmed state.
 
 ## Staff takeover and state transitions
 
@@ -91,7 +93,7 @@ booking:  collecting -> trip_proposed -> awaiting_confirmation -> confirmed
 | Browser to BFF | role/session checks, Zod validation, correlation ID, no service secrets |
 | Browser to LiveKit | server-issued short-lived token; consent before provider audio processing |
 | Worker/gateway to providers | server-only secrets, normalized events, timeout/error mapping |
-| Booking command to persistence | transaction, idempotency-key uniqueness, provenance and explicit-confirmation checks |
+| Booking command to persistence | transaction, scoped idempotency key plus request/summary-hash comparison, provenance and explicit-confirmation checks |
 | Logs and evidence | redact phone numbers; no raw audio by default; retention/access/deletion policy before recording |
 
 ## Failure behavior
@@ -103,7 +105,7 @@ booking:  collecting -> trip_proposed -> awaiting_confirmation -> confirmed
 | TTS failure | retain text reply and allow replay after recovery |
 | LiveKit disconnect | reconnect to the same session when permitted; never create a booking on reconnect |
 | database/transaction failure | do not claim confirmation; retry with the same idempotency key |
-| duplicate event or confirmation | deduplicate provider event ID and idempotency key; return prior result |
+| duplicate event or confirmation | deduplicate provider event ID; return a prior booking only for an exact scoped idempotency retry, otherwise reject the key conflict |
 | unavailable trip, inventory or payment integration | stop before confirmation or mark pending; never claim a seat, payment or delivery |
 
 ## Current versus target inventory
@@ -115,6 +117,6 @@ booking:  collecting -> trip_proposed -> awaiting_confirmation -> confirmed
 | Agent | deterministic local booking flow | separate Agent worker with structured tool proposals |
 | Persistence | browser demo state and schema boundary | Neon/Drizzle session, message, evidence, draft, booking and audit records |
 | Direct media | not active | optional separately deployed Fastify gateway |
-| Booking safety | final messages, confirmation and idempotent code contract | same core rules enforced transactionally |
+| Booking safety | deterministic local confirmation and code output only; not an inventory hold or ticket guarantee | same core rules enforced transactionally; inventory holds remain future production work |
 
 Future production work—real inventory/seat hold, payment, delivery, automated retention and SLOs—is outside both profiles until the pilot exit criteria are met.

@@ -9,8 +9,8 @@ The booking application/core owns state transitions, provenance validation, expl
 - Only `role = passenger` and `final = true` messages may populate or revise booking facts.
 - Every current required fact points to a final passenger message in the same call session.
 - Partial/provisional transcript is never booking evidence.
-- Confirmation is an explicit, persisted event. Staff confirmation additionally requires active, session-bound `booking:confirm` authorization.
-- A booking idempotency key is globally unique. Concurrent successful retries return the same booking code and snapshot.
+- Confirmation is an explicit, persisted `booking_confirmation` record. Staff confirmation additionally requires active, session-bound `booking:confirm` authorization.
+- Idempotency is scoped to the session, draft and actor. A retry returns a prior booking only when its key, scope, request hash and accepted-summary hash all match; conflicting key reuse is rejected.
 - Confirmed snapshots are immutable. A post-confirmation correction is a new future workflow.
 - Raw audio is not retained by default. Any recording requires consent, a stated retention period, access controls and a deletion path.
 
@@ -88,13 +88,46 @@ The active uniqueness rule is one unsuperseded evidence record per `(booking_dra
 |---|---|
 | `id`, `booking_code` | immutable booking identity and human-facing code |
 | `booking_draft_id`, `call_session_id` | source links |
-| `idempotency_key` | unique command identity |
+| `booking_confirmation_id` | required FK to the authoritative accepted confirmation record |
 | `confirmed_snapshot` | immutable itinerary, passenger, trip, summary and evidence-reference snapshot |
-| `confirmation_event_id` | explicit confirmation provenance |
 | `confirmed_by_role`, `confirmed_by_id`, `confirmed_at` | actor and time |
 | `correlation_id` | end-to-end trace key |
 
-Both `booking_code` and `idempotency_key` are unique. The transaction validates the draft, all active evidence and the persisted confirmation event before inserting `booking`; a duplicate key reads the existing record. No update may alter `confirmed_snapshot`.
+`booking_code` is unique and `booking_confirmation_id` is unique, so one accepted confirmation can create at most one immutable booking. The confirmation transaction validates the draft, all active evidence and its authoritative confirmation record before inserting `booking`. No update may alter `confirmed_snapshot`.
+
+## `booking_confirmation` — target pilot schema
+
+This is the authoritative confirmation persistence record; `audit_event` mirrors it for a broader control-plane timeline but does not replace it. It is created for both accepted and rejected confirmation attempts, and it is the only confirmation record a booking may reference.
+
+| Field | Meaning |
+|---|---|
+| `id` | immutable confirmation identity |
+| `call_session_id`, `booking_draft_id` | required FKs to the session and draft being confirmed |
+| `booking_id` | nullable FK set only after an accepted confirmation creates the booking; unique when present |
+| `actor_role`, `actor_id` | passenger, staff or service identity that submitted the confirmation |
+| `authorization_outcome`, `authorization_reason` | `authorized`/`denied` outcome and redacted policy reason; staff requires session-bound `booking:confirm` authorization |
+| `outcome` | `accepted` or `rejected`; a rejected record can never be attached to a booking |
+| `accepted_summary_version`, `accepted_summary_hash` | exact read-back version and cryptographic hash accepted by the actor |
+| `confirmation_message_id` | required FK to the final passenger confirmation message, or a persisted authorized-staff confirmation command/message in the same session |
+| `idempotency_scope`, `idempotency_key` | persisted scope and client retry key for this confirmation command |
+| `request_hash` | hash of the normalized confirmation command, including actor, draft/version and message reference |
+| `correlation_id`, `created_at` | traceability and immutable ordering |
+
+`call_session_id`, `booking_draft_id` and `confirmation_message_id` must describe the same session. `accepted_summary_version` and `accepted_summary_hash` must match the draft summary used by the transaction; an accepted record cannot be revised after insertion. `booking.call_session_id` and `booking.booking_draft_id` must equal the referenced confirmation's FKs. An accepted `booking_confirmation` also emits an append-only `audit_event` with the same correlation ID and confirmation ID in its redacted payload.
+
+## Scoped idempotency — target pilot schema
+
+The effective idempotency identity is `(idempotency_scope, idempotency_key)`, not a bare key. `idempotency_scope` is a canonical value derived from exactly the `call_session_id`, `booking_draft_id`, `actor_role` and `actor_id` of the confirmation attempt (for example, `session:cs_01:draft:bd_01:staff:st_04`). It is persisted on `booking_confirmation` and indexed with `idempotency_key`.
+
+| Rule | Required behavior |
+|---|---|
+| First submission | Persist the scope, key, normalized `request_hash`, `accepted_summary_hash`, authorization outcome and confirmation outcome in one transaction. |
+| Exact retry | Find the existing `(idempotency_scope, idempotency_key)` record. Return its booking only if both hashes, actor and accepted outcome match. |
+| Key reused with changed request or summary | Reject with `IDEMPOTENCY_CONFLICT`; do not return the existing booking and do not create another booking. |
+| Key reused in a different session/draft/actor scope | Reject with `IDEMPOTENCY_SCOPE_CONFLICT`; do not look up or return another scope's booking. |
+| Concurrent submission | Enforce unique `(idempotency_scope, idempotency_key)` and lock/read the canonical confirmation record before deciding retry versus conflict. |
+
+The target pilot schema therefore has a unique index on `(idempotency_scope, idempotency_key)` and a lookup guard for a raw key appearing in another scope. The guard prevents an accidentally reused client key from disclosing or returning a booking belonging to another session, draft or actor.
 
 ## `audit_event` — target pilot schema
 
@@ -104,6 +137,7 @@ Append-only audit records explain control-plane changes and failures. Current `b
 |---|---|
 | `id`, `call_session_id` | event identity and primary scope |
 | `booking_draft_id`, `booking_id` | nullable related aggregates |
+| `booking_confirmation_id` | nullable FK to the authoritative confirmation record when the event concerns confirmation |
 | `event_type` | takeover, correction, confirmation accepted/rejected, provider failure, retention action |
 | `actor_role`, `actor_id` | passenger, staff, Agent, system or service identity |
 | `payload` | redacted structured detail, never raw audio/full phone |
@@ -116,6 +150,8 @@ Audit events are append-only. Retain confirmation and authorization evidence acc
 ```text
 call_session 1--* call_message/transcript_segment
 call_session 1--1 booking_draft 1--* booking_evidence --1 call_message
+call_session 1--* booking_confirmation --1 booking_draft
+booking_confirmation --1 confirmation_message; booking_confirmation 0..1--1 booking
 call_session 1--* audit_event
 booking_draft 1--0..1 booking (immutable confirmed snapshot)
 booking 1--* audit_event
@@ -124,8 +160,8 @@ booking 1--* audit_event
 1. A final passenger message is validated and appended.
 2. Core revises the mutable draft and the active field evidence references.
 3. Once all facts and summary are valid, the draft reaches `awaiting_confirmation`.
-4. A persisted explicit confirmation event is validated, including staff authorization when applicable.
-5. One transaction writes the immutable `booking`, its idempotency key and audit event, then returns the booking code on every retry.
+4. One transaction persists an authoritative `booking_confirmation` with actor, authorization outcome, confirmation-message FK, accepted summary version/hash, scoped idempotency key and request hash.
+5. Only an accepted record writes the immutable `booking` and linked audit event. An exact scoped retry returns that booking; a changed request, summary or scope is rejected rather than returning another booking.
 
 ## Mapping to `db/schema.ts`
 
@@ -135,7 +171,8 @@ booking 1--* audit_event
 | `call_message` / `transcript_segment` | `busCallMessages`, `transcriptSegments` | add sequence, author, correlation and retention metadata |
 | `booking_draft` | `busBookings`; legacy `orderDrafts` | separate mutable draft from confirmed booking |
 | `booking_evidence` | `busBookings.evidenceMessageIds`; legacy `orderEvidence` | create typed field-to-final-message target table |
-| `booking` | `busBookings` | create immutable snapshot plus unique idempotency key |
-| `audit_event` | `bookingAuditEvents` | allow session/draft scope and redacted correlation payload |
+| `booking_confirmation` | no canonical current record | create authoritative confirmation, scoped-idempotency and summary-hash table with FKs to session/draft/message/booking |
+| `booking` | `busBookings` | create immutable snapshot linked one-to-one to accepted confirmation |
+| `audit_event` | `bookingAuditEvents` | allow session/draft/confirmation scope and redacted correlation payload |
 
 All target pilot schema changes require Drizzle migrations, backfill/compatibility review and transaction-level tests before a credentialed pilot writes them.
