@@ -1,33 +1,41 @@
-# Product Vision — SpeechToInvoice
+# Product Vision — SpeechToInvoice / VéĐi
 
 ## Purpose
 
-SpeechToInvoice là AI Voice Agent đặt vé xe bằng tiếng Việt. Hành khách và nhân viên chăm sóc khách hàng cùng làm việc trong một Web Call hai phía: Agent thu thập yêu cầu và đề xuất chuyến; nhân viên giữ quyền quan sát, trả lời và tiếp quản. Nhà xe vận hành dữ liệu chuyến và chính sách dịch vụ.
+SpeechToInvoice là AI Voice Agent đặt vé xe cho nhà xe khách liên tỉnh Việt Nam. Sản phẩm biến cuộc gọi tiếng Việt thực tế thành booking có cấu trúc: staff nhận phiên, theo dõi transcript, tự trả lời hoặc trao quyền Agent; Agent hỏi và tự điền field còn thiếu; booking chỉ được xác nhận qua safety gate.
 
 ## Users
 
 | User | Need | Product outcome |
 |---|---|---|
-| Hành khách | Đặt chuyến nhanh bằng giọng nói hoặc text | Tìm tuyến, đề xuất chuyến, tóm tắt rõ ràng và mã đặt vé sau xác nhận. |
-| Nhân viên chăm sóc khách hàng | Can thiệp an toàn khi cuộc gọi cần hỗ trợ | Transcript chung, bản nháp có evidence, trả lời thủ công và takeover. |
-| Nhà xe | Giới thiệu dịch vụ mà vẫn kiểm soát vận hành | Dữ liệu chuyến, chính sách xác nhận và không có cam kết vượt quá provider đã bật. |
+| Hành khách | Đặt chuyến nhanh bằng giọng nói tự nhiên | Được hỏi đúng field thiếu, nhận chuyến phù hợp, nghe summary và xác nhận rõ ràng. |
+| Nhân viên chăm sóc khách hàng | Nhận cuộc gọi, giám sát và can thiệp an toàn | Incoming queue, live transcript, suggestion, Agent delegation, takeover và evidence-backed booking. |
+| Điều phối/quản lý nhà xe | Kiểm soát vận hành nhiều phiên và dữ liệu chuyến | Dashboard, audit, metrics, tuyến/chuyến/giá/ghế được version và cập nhật hằng ngày. |
 
 ## Product principles
 
-1. Web Call luôn có hai phía: hành khách và nhân viên chăm sóc khách hàng.
-2. Agent và human là các mode chuyển đổi được; takeover không mất trạng thái.
-3. Chỉ final passenger message mới có thể điền hoặc sửa booking draft.
-4. Mọi dữ liệu trích xuất lưu evidence message IDs.
-5. Tóm tắt và explicit confirmation là cổng bắt buộc trước khi cấp booking code.
-6. Repeated confirmation trả lại booking code có sẵn.
-7. Browser speech và device TTS là progressive enhancement; text/preset là fallback.
+1. Staff nhận và sở hữu session trước khi Agent có reply authority.
+2. Agent delegation có scope, revocable và audit; handoff không mất transcript hoặc booking state.
+3. VALSEA ASR nằm trên production voice path; browser speech chỉ là labeled fallback.
+4. Chỉ final caller message mới điền hoặc sửa booking facts.
+5. Mọi machine-extracted value giữ message ID, exact quote, confidence, source và revision.
+6. Catalog/rules quyết định chuyến, giá và validation; LLM không bịa inventory hoặc chính sách.
+7. Summary, explicit confirmation, authorization và scoped idempotency chặn booking issuance.
+8. Provider failure luôn degrade về Human/text path, không tạo success claim giả.
 
 ## Success scenario
 
-Hành khách đặt Sài Gòn → Đà Lạt cho hai người: Agent tìm tuyến, đề xuất chuyến buổi tối, thu thập ngày đi cùng thông tin hành khách, đọc tóm tắt và chờ xác nhận. Hệ thống phát hành một mã đặt vé. Nhân viên sau đó có thể tiếp quản mà không mất hội thoại hay bản nháp.
+Hành khách gọi đặt hai vé Sài Gòn → Đà Lạt. Dashboard báo cuộc gọi mới; nhân viên nhận rồi bấm **Trao quyền Agent**. VALSEA tạo final transcript; Agent tự điền hành trình, ngày/giờ, số khách, tên, phone và điểm đón/trả, hỏi phần còn thiếu, đề xuất chuyến từ catalog và đọc summary. Nhân viên theo dõi evidence, takeover khi cần. Confirmation hợp lệ tạo đúng một booking code; retry không tạo booking thứ hai.
+
+## Delivery profiles
+
+- **Local/public fallback:** `/call` và `/staff` trong hai tab cùng browser, text/preset và optional browser speech; không claim VALSEA/LiveKit/Neon live.
+- **Credentialed pilot:** hai thiết bị qua LiveKit, separate Agent worker, VALSEA-first STT/TTS và Neon persistence sau consent/credential smoke.
+- **Target operations:** incoming queue/assignment, enterprise dashboard và nhà xe quản trị catalog hằng ngày.
 
 ## Scope
 
-Included: browser Web Call, Agent/human modes, route discovery, trip proposal, passenger collection, evidence-backed draft, summary, explicit confirmation, idempotent booking code, staff takeover, text/preset input và browser voice enhancement.
+Included target: incoming call intake, staff acceptance, Human/Agent authority, LiveKit pilot transport, VALSEA-first ASR, live transcript, evidence-backed slot filling, suggestions, confirmation/idempotency, dashboard, catalog management, persistence/audit và safe fallback.
 
-Excluded: payment, real seat lock, delivery messaging, PSTN/SIP, remote media rooms và autonomous confirmation.
+Excluded until separately verified: payment, real seat lock, PSTN/SIP, Zalo raw call audio, delivery messaging và autonomous confirmation.
+

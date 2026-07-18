@@ -79,6 +79,8 @@ uv run python -m compileall .
 Web deploy lên Vercel. Voice worker phải chạy trên LiveKit Cloud Agents hoặc host container có process/WebSocket lâu dài; không chạy worker bên trong Vercel Function.
 
 - [Kiến trúc chi tiết](docs/architecture.md)
+- [Kiến trúc hiện tại so với main features](docs/current-vs-target-architecture.md)
+- [Main feature specification](specs/features.md)
 - [Kịch bản demo hai phía](docs/demo-script.md)
 - [Deploy LiveKit + VALSEA](docs/livekit-valsea-deployment.md)
 - [Trạng thái kiểm chứng tích hợp](docs/integration-test-status.md)
@@ -87,4 +89,3 @@ Web deploy lên Vercel. Voice worker phải chạy trên LiveKit Cloud Agents ho
 Production web: [https://ordervoice-vn.vercel.app](https://ordervoice-vn.vercel.app)
 
 Đây là demo hackathon: mã phiên chưa thay thế xác thực. Không nhập dữ liệu hành khách thật trên URL public; trước pilot thực tế cần staff auth, caller invite đã ký và rate limit cho token/session APIs.
-

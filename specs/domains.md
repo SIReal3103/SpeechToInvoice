@@ -1,33 +1,46 @@
-# Domain Boundaries — SpeechToInvoice
+# Domain Boundaries — SpeechToInvoice / VéĐi
 
-## Web Call session
+## Call intake and assignment
 
-Owns browser session lifecycle, mode (`agent`/`human`), role presence and staff takeover. It keeps both sides visible and does not own PSTN/SIP or remote media connectivity.
+Owns incoming notification, `ringing` queue, staff acceptance, exclusive session owner, reassignment and escalation. It does not own audio transport, transcript extraction or booking rules.
 
-## Conversation
+## Call session
 
-Owns ordered messages from passenger, staff, agent and system. A passenger message has `final` and channel provenance. Only final passenger messages are input to extraction.
+Owns lifecycle, participant presence, reply authority, transcript display preference and handoff events. It preserves state across Human/Agent switches; it does not decide booking validity.
 
-## Trip discovery
+## Realtime transport
 
-Owns supported routes, trip proposals and provider-sourced availability only when that provider is enabled. It does not promise a real seat lock.
+Owns local fallback channel or LiveKit room connection, short-lived role/room token, audio/data delivery and reconnect. It cannot mutate booking directly or expose provider secrets to browser code.
 
-## Booking draft
+## Conversation and transcript
 
-Owns origin, destination, travel date, passenger count, selected trip, passenger name, Vietnamese phone number, evidence IDs, status and booking code. It enforces the transition from collection through proposal and confirmation.
+Owns ordered partial/final messages, speaker, channel, provider/source, confidence, timings, original text and translations. Partial is display-only. Only final caller message enters semantic extraction.
 
-## Agent orchestration
+## Agent worker
 
-Owns concise Vietnamese replies, missing-field prompts, trip proposals and summary requests. It may update a draft only from a final passenger message; it cannot autonomously confirm or issue a booking code.
+Owns long-lived LiveKit participation, VALSEA STT/TTS adapters, guarded LLM turns and publishing normalized room events. Human mode suppresses spontaneous reply. Worker cannot confirm booking, create fare/inventory facts or bypass contracts/core.
 
-## Customer care
+## Trip catalog
 
-Owns manual replies, staff takeover and staff confirmation when policy permits. It preserves conversation and draft state when changing mode.
+Owns operator, branch, route, stop, schedule, vehicle/seat type, fare, capacity, effective dates, validation and publish state. Agent reads published data only. Real seat hold remains a separate inventory integration.
 
-## Confirmation
+## Booking draft and semantic workflow
 
-Owns explicit confirmation validation and idempotent issuance. Given an already confirmed draft, it returns the existing booking code without creating a new code.
+Owns structured field extraction, exact evidence, revision precedence, missing-field prompts, review items, catalog matching, summary readiness and booking state transitions. Staff/Agent messages cannot replace caller evidence.
 
-## Voice interface
+## Customer-care workspace
 
-Owns optional browser speech recognition and device TTS. It degrades to text/preset input and cannot mutate a booking directly.
+Owns incoming queue UI, accept/delegate/takeover controls, live transcript, suggestions, field review/correction and authorized confirmation. It does not grant itself passenger evidence or inventory authority.
+
+## Confirmation and idempotency
+
+Owns actor/session authorization, accepted summary, field-evidence validation, scoped idempotency and immutable confirmed snapshot. Exact retry returns existing booking; changed scope/payload with same key is rejected.
+
+## Persistence and audit
+
+Owns final messages, snapshots, typed evidence, confirmation, assignment/authority events, retention and redaction. Partial/raw audio are not stored by default. Persistence failure cannot produce confirmed state.
+
+## Enterprise operations
+
+Owns cross-session dashboard, queue/metrics/search, roles and operator catalog administration. It consumes call/booking/audit read models and does not bypass domain commands.
+

@@ -1,8 +1,10 @@
 # API and Event Contracts — SpeechToInvoice
 
-This document names two deliberately separate contracts. The **current public browser demo** contract below is source-compatible with `packages/contracts/src/index.ts` and `packages/core/src/bus-booking.ts`. The **target credentialed-pilot safety contract** is a versioned design target; it is not implemented by, persisted by, or claimed for the public demo.
+> **Status after TASK-003 integration:** current source contract is the versioned `vedi.events` schema in `packages/contracts/src/index.ts`, used by `/call`, `/staff`, LiveKit data and the Agent worker. The first contract below is retained only as the historical pre-TASK-003 browser demo. Current runtime mapping is documented in [`../docs/current-vs-target-architecture.md`](../docs/current-vs-target-architecture.md).
 
-## Web surface
+This document names the historical browser contract and the stricter credentialed-pilot safety target. Neither section overrides current source schemas.
+
+## Historical web surface
 
 | Method | Path | Response | Invariant |
 |---|---|---|---|
@@ -10,9 +12,9 @@ This document names two deliberately separate contracts. The **current public br
 | `GET` | `/console` | SpeechToInvoice Web Call workspace | deterministic browser demo |
 | `GET` | `/design-system` | shared token/component catalogue | same UI primitives as console |
 
-## Current public browser-demo contract
+## Historical pre-TASK-003 browser-demo contract
 
-The public demo is a same-browser, in-memory state machine. It accepts text and presets reliably, with optional device speech. It has no server confirmation endpoint, durable confirmation event, staff-authorization record, server-derived idempotency scope, request hash, or accepted-summary hash.
+This removed `/console`-first profile was a same-browser, in-memory state machine. It remains documented to explain old release artifacts; it is not the current `/call` + `/staff` source contract.
 
 ```ts
 type CallMode = 'human' | 'auto'
@@ -137,4 +139,4 @@ The persistent pilot command must make this decision transactionally, with uniqu
 
 ## Provider boundary and exclusions
 
-Trip data may be provider-sourced only after that provider is enabled and credentialed. Neither contract claims payment, a real seat lock, delivery messaging, PSTN/SIP, remote media rooms, or autonomous confirmation for the public demo.
+Trip data may be provider-sourced only after that provider is enabled and credentialed. Current source includes a LiveKit/VALSEA pilot path but does not claim credentialed production success without smoke evidence. Payment, real seat lock, delivery messaging, PSTN/SIP, Zalo raw call media and autonomous confirmation remain excluded until separately verified.

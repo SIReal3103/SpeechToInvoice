@@ -1,37 +1,76 @@
-# Feature Specification — SpeechToInvoice
+# Main Feature Specification — SpeechToInvoice / VéĐi
 
-## F-01: Two-sided browser Web Call
+Tài liệu này là nguồn sự thật cho **target product**. Trạng thái code hiện tại và bằng chứng tương ứng nằm tại [`../docs/current-vs-target-architecture.md`](../docs/current-vs-target-architecture.md).
 
-`/console` hiển thị đồng thời phía hành khách và nhân viên chăm sóc khách hàng. Phiên chạy trong một trình duyệt; không tuyên bố kết nối PSTN/SIP hay remote media room.
+## F-01: Incoming-call notification and staff acceptance
 
-## F-02: Agent and human modes
+Khi có người gọi đến đặt vé, dashboard nhà xe phải phát thông báo realtime và đưa session vào hàng đợi `ringing`. Nhân viên bấm **Nhận cuộc gọi** để nhận ownership; một session chỉ có một staff owner tại một thời điểm.
 
-Mode selector cung cấp `agent` và `human`. Agent phản hồi sau final passenger message; human mode chỉ gửi phản hồi do nhân viên chủ động. Nhân viên có thể tiếp quản Agent và giữ transcript cùng booking draft.
+## F-02: Staff-first reply authority
 
-## F-03: Route discovery and trip proposal
+Nhân viên giữ reply authority mặc định sau khi nhận cuộc gọi. Agent không tự trả lời trước khi nhân viên bấm **Trao quyền Agent**. Quyền có scope theo session, được thu hồi ngay và mọi handoff `staff ↔ agent` phải có audit event.
 
-Agent nhận điểm đi, điểm đến, ngày đi và số hành khách, sau đó đề xuất chuyến từ danh mục tĩnh hoặc nguồn provider đã bật. Không có tuyên bố về việc khóa ghế thực.
+## F-03: VALSEA-first Vietnamese voice pipeline
 
-## F-04: Passenger collection
+Audio dùng để chấm demo phải đi qua VALSEA ASR endpoint. Pipeline xử lý partial/final transcript gần thời gian thực, giữ dấu tiếng Việt và embedded English terms. Browser STT/TTS chỉ là fallback có nhãn, không phải bằng chứng VALSEA.
 
-Final passenger message điền hoặc sửa điểm đi, điểm đến, ngày đi, số hành khách, chuyến đã chọn, họ tên hành khách và số điện thoại Việt Nam. Từng giá trị phải giữ evidence message IDs.
+## F-04: Difficult Vietnamese audio
 
-## F-05: Summary and confirmation
+Demo và pilot phải dùng audio thật hoặc anonymized/synthetic có consent, bao phủ giọng vùng miền, VN/EN code-switching, noisy/field audio hoặc telephony conditions. Hệ thống phải giữ critical booking fields dù transcript không hoàn hảo từng từ.
 
-Khi draft đã đủ dữ liệu, Agent hoặc nhân viên đọc tóm tắt và yêu cầu explicit confirmation. Agent không tự xác nhận. Hành khách hoặc nhân viên được ủy quyền là chủ thể hợp lệ để xác nhận.
+## F-05: Staff live transcript
 
-## F-06: Idempotent booking code
+Nhân viên xem partial/final transcript theo speaker. Partial chỉ hiển thị; final caller message mới được cập nhật booking. UI đánh dấu confidence, provider/source, ngôn ngữ hiển thị và đoạn cần review.
 
-Confirmation hợp lệ chuyển draft sang `confirmed` và tạo một `bookingCode`. Confirmation lặp lại giữ nguyên trạng thái và trả lại booking code hiện có.
+## F-06: Evidence-backed automatic field filling
 
-## F-07: Browser voice enhancement
+Final caller messages tự điền hoặc sửa điểm đi, điểm đến, ngày/giờ, số khách, chuyến, họ tên, số điện thoại, điểm đón/trả và các field hỗ trợ. Mỗi value phải giữ exact quote, message ID, confidence, source và revision history. Staff/Agent message không thay thế caller evidence.
 
-Browser speech recognition `vi-VN` và device TTS hỗ trợ nhập/phát lời nói khi thiết bị cho phép. Text input và preset phải luôn chạy được khi quyền microphone bị từ chối hoặc API không hỗ trợ.
+## F-07: Missing-field navigation
 
-## F-08: Staff takeover
+Sau mỗi final turn, semantic/workflow layer tính lại field thiếu, sai hoặc mơ hồ. Agent hoặc suggestion engine hỏi tối đa nhóm field liên quan tiếp theo, không hỏi lại dữ liệu đã đủ và không âm thầm chọn giá trị mơ hồ.
 
-Nhân viên thấy transcript, evidence và draft hiện tại; có thể trả lời thủ công, tiếp quản Agent và xác nhận theo chính sách. Takeover không làm mất trạng thái.
+## F-08: Reply suggestions and delegated auto-reply
 
-## F-09: Explicit exclusions
+Human mode tạo suggestion nhưng không tự phát giọng. Khi staff trao quyền, Agent được gửi suggestion đã qua schema, catalog và policy validation. Staff có thể takeover, chỉnh sửa, trao lại quyền hoặc dừng Agent mà không mất session state.
 
-Phạm vi này không có payment, real seat lock, delivery messaging, PSTN/SIP, remote media rooms hoặc autonomous confirmation.
+## F-09: Catalog-bound trip proposal
+
+Agent chỉ đề xuất tuyến, chuyến, giá và ghế từ catalog đã publish. LLM không tự sinh giá, lịch, inventory hoặc chính sách. Inventory thật và seat hold là integration riêng.
+
+## F-10: Field validation and explicit confirmation
+
+Booking chỉ vào `awaiting_confirmation` khi toàn bộ required fields hợp lệ, có evidence và không còn blocking review item. Hệ thống đọc lại summary; passenger hoặc staff actor có quyền xác nhận rõ ràng. Agent không có confirmation authority.
+
+## F-11: Idempotent booking issuance
+
+Confirmation hợp lệ tạo đúng một booking code trong transaction. Exact retry cùng session/request/summary scope trả code hiện có; key reuse cho payload hoặc scope khác bị từ chối. Failure không được tạo trạng thái confirmed giả.
+
+## F-12: Enterprise operations dashboard
+
+Dashboard hiển thị incoming queue, active sessions, owner, Agent delegation, live transcript, booking state, takeover reason, completion metrics và audit trail. Role tối thiểu: admin, dispatcher, customer-care và read-only.
+
+## F-13: Bus-operator data management
+
+Nhà xe quản lý chi nhánh, tuyến, điểm đón/trả, lịch chạy, loại xe/ghế, giá và sức chứa. Dữ liệu hỗ trợ form, CSV/API import, version/effective date, validation và publish workflow cho cập nhật hằng ngày.
+
+## F-14: Persistence and audit
+
+Pilot lưu final transcript, booking snapshot, field evidence, confirmation, idempotency record, assignment và authority handoff. Không lưu partial hoặc raw audio mặc định. Consent, retention, redaction và role access phải cấu hình trước dữ liệu thật.
+
+## F-15: Multilingual and code-switch handling
+
+Vietnamese + English code-switching trong cùng câu là bắt buộc. Target bonus hỗ trợ nhiều ngôn ngữ đồng thời trong cùng session. Translation không được thay đổi original evidence hoặc tự dịch dữ liệu định danh khi confidence thấp.
+
+## F-16: Safe fallback and human escalation
+
+Khi mic, LiveKit, VALSEA, LLM, TTS hoặc persistence lỗi, hệ thống giữ final state gần nhất, hiển thị degraded state và chuyển về text/preset hoặc Human mode. Không integration failure nào được cấp booking hoặc success claim giả.
+
+## F-17: Demo and delivery evidence
+
+Deliverables gồm prototype live URL hoặc video, public GitHub repository, explainable architecture và pilot/deployment roadmap 1–2 trang. Release evidence phải ghi source SHA, deployment ID, credential mode, sample ID, latency và observed failure behavior.
+
+## Explicit exclusions until separately verified
+
+Payment, real inventory/seat lock, PSTN/SIP, Zalo raw call audio, SMS delivery và autonomous confirmation không được claim live chỉ từ adapter hoặc demo code.
+

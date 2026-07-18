@@ -4,7 +4,7 @@
 
 SpeechToInvoice is a Vietnamese bus-ticket booking workspace. The public demo is credential-free and does not process provider audio, payments, live seat inventory, SMS, PSTN, or recorded calls. The credentialed pilot may process consented audio only after the controls in this policy and its deployment evidence are in place.
 
-A booking code is issued only by the booking application/core after final passenger-message evidence, a persisted explicit confirmation, and a scoped idempotency check. A provider, browser, or Agent worker cannot create or confirm a booking directly. An exact retry returns its existing code; a changed request, summary, actor, or scope is rejected.
+For the credentialed pilot target, a booking code is issued only by the booking application/core after final passenger-message evidence, a persisted explicit confirmation, and a scoped idempotency check. A provider, browser, or Agent worker cannot create or confirm a booking directly. An exact retry returns its existing code; a changed request, summary, actor, or scope is rejected. Current local fallback displays a deterministic simulated code and does not yet prove this durable transaction contract.
 
 ## Roles and access
 
@@ -16,7 +16,7 @@ A booking code is issued only by the booking application/core after final passen
 | Service/BFF | Authenticate session/role, validate commands, issue room tokens, invoke core | Run long-lived media or expose service credentials |
 | Agent worker/gateway | Consume provider media/events and submit normalized input through contracts | Use browser credentials, make policy decisions, persist confirmed booking directly |
 
-Human takeover is an audited `auto` to `human` change for the same session; it preserves the draft and evidence and transfers reply authority only.
+Reply-authority handoff is an audited `human ↔ auto` change for the same accepted session; it preserves draft/evidence and transfers reply authority only. Target workflow also audits incoming assignment, Agent delegation, takeover and revocation.
 
 ## Secrets, tokens, and webhooks
 
@@ -50,4 +50,4 @@ Phone numbers must be redacted in logs, audit payloads, screenshots, traces, and
 
 ## Required audit evidence
 
-Append-only, redacted audit events include a correlation ID, session/draft/confirmation references where applicable, actor role/ID, event type, outcome, and timestamp. Required event types include consent, takeover, provider/webhook verification failure, confirmation accepted/rejected, idempotency conflict/retry, retention action, and credential rotation. Audit access is restricted and does not substitute for retaining raw audio.
+Append-only, redacted audit events include a correlation ID, session/draft/confirmation references where applicable, actor role/ID, event type, outcome, and timestamp. Required event types include consent, incoming assignment, Agent delegation/revocation, takeover, provider/webhook verification failure, confirmation accepted/rejected, idempotency conflict/retry, retention action, and credential rotation. Audit access is restricted and does not substitute for retaining raw audio.
