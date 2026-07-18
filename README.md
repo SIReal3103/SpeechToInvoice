@@ -87,3 +87,4 @@ Web deploy lên Vercel. Voice worker phải chạy trên LiveKit Cloud Agents ho
 Production web: [https://ordervoice-vn.vercel.app](https://ordervoice-vn.vercel.app)
 
 Đây là demo hackathon: mã phiên chưa thay thế xác thực. Không nhập dữ liệu hành khách thật trên URL public; trước pilot thực tế cần staff auth, caller invite đã ký và rate limit cho token/session APIs.
+

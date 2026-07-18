@@ -72,3 +72,4 @@ Web đang public và demo hoàn chỉnh trong hai tab cùng browser. Gọi thậ
 Key OpenAI từng xuất hiện trong hội thoại không được lưu, chạy hoặc deploy. Chủ key phải revoke/rotate và không tái sử dụng key đó.
 
 Commit tài liệu sau deploy nằm ngoài Vercel project root `apps/web`; web artifact vẫn khớp source `0297836`.
+

@@ -1,4 +1,4 @@
-# VéĐi design system
+# SpeechToInvoice design system
 
 ## Ý đồ
 
@@ -45,4 +45,4 @@ Light và dark token được đổi qua `prefers-color-scheme`; component khôn
 - Tablet/mobile: hai phía xếp dọc, call mode và start/end đứng trước timeline.
 - Text và preset không yêu cầu hover; mọi hành động chạy bằng touch/keyboard.
 
-Route `/design-system` là catalogue chạy thật và visual regression target.
+Route `/design-system` là catalogue chạy thật và visual-regression target.

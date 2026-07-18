@@ -34,3 +34,4 @@ Nếu chưa cấu hình LiveKit, hai trang phải ở các tab cùng browser. N�
 - `VALSEA đang nghe`: RTT đã ready.
 - `Agent chưa cấu hình`: chưa deploy hoặc chưa bật feature flag.
 - Nếu mic bị từ chối, dùng câu mẫu/text; không gọi đó là live STT.
+
