@@ -1,4 +1,4 @@
-# ADR 0006: VALSEA-first pilot with adapter isolation
+# ADR 0006: SpeechToInvoice VALSEA-first pilot with adapter isolation
 
 ## Status
 

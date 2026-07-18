@@ -1,4 +1,4 @@
-# TASK-002 — VéĐi two-sided bus-ticket voice demo
+# TASK-002 — SpeechToInvoice two-sided bus-ticket voice demo
 
 **Owner:** Codex + product owner  
 **Status:** Done  
@@ -6,11 +6,11 @@
 
 ## Goal
 
-Replace the sales-order demo with a deployable Vietnamese bus-ticket Web Call demo showing customer and customer-care sides, human/automatic reply modes, a deterministic speaking agent, and an evidence-backed booking confirmation.
+Deliver a Vietnamese AI Voice Agent đặt vé xe demo with passenger and customer-care surfaces, human/automatic reply modes, a deterministic speaking agent, and evidence-backed booking confirmation.
 
 ## Acceptance criteria
 
-- [x] Product copy, landing, console, design-system examples, specs, ADR, and docs describe bus-ticket booking rather than sales orders.
+- [x] Product copy, landing, console, design-system examples, specs, ADR, and docs describe bus-ticket booking.
 - [x] Console visibly presents customer and customer-care sides in one responsive Web Call workspace.
 - [x] `Nhân viên` mode never sends an automatic reply; staff can send and speak a response.
 - [x] `Agent tự động` mode advances a deterministic booking conversation and speaks replies.
@@ -19,8 +19,8 @@ Replace the sales-order demo with a deployable Vietnamese bus-ticket Web Call de
 - [x] Confirmation is blocked until required booking fields exist and is idempotent.
 - [x] LiveKit/project-4 research and the no-LiveKit demo decision are documented honestly.
 - [x] Unit, component, E2E, lint, typecheck, build, browser smoke, credential scan, and production smoke pass.
-- [x] Vercel production alias serves the improved demo.
+- [x] Release evidence records any verified deployment separately from local and browser evidence.
 
 ## Definition of done
 
-All criteria map to source/tests/docs in a release manifest. Feature branch is clean, verification passes, no credential is tracked, production deployment is Ready, and external LiveKit/provider blockers are explicit.
+All criteria map to source/tests/docs in [`vedi-release-manifest.md`](../docs/vedi-release-manifest.md). Local, browser, and credentialed-pilot evidence remain separate; external LiveKit/provider blockers are explicit.

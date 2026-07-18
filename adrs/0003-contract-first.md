@@ -1,4 +1,4 @@
-# ADR 0003: Zod owns cross-boundary messages and provenance
+# ADR 0003: SpeechToInvoice cross-boundary messages and provenance
 
 ## Status
 

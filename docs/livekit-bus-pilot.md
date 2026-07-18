@@ -1,4 +1,4 @@
-# LiveKit bus-ticket pilot
+# SpeechToInvoice LiveKit bus-ticket pilot
 
 **Status:** pilot design, not an active public-demo dependency. The public demo keeps passenger and staff in one browser and retains text/preset plus optional device speech. It does not claim a deployed LiveKit room or production realtime media.
 

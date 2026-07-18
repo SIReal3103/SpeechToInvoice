@@ -1,10 +1,10 @@
-# Kịch bản demo VéĐi
+# Kịch bản demo SpeechToInvoice
 
 > **Giới hạn demo:** Mã `VD-240718-xxxx`, ghế được gán và nhãn **Đã giữ vé** là output mô phỏng, xác định trước của demo. Chúng không tạo giữ chỗ trong inventory, không phát hành vé và không bảo đảm có vé. UI demo không phải hành vi inventory an toàn để phát hành.
 
 ## Demo Agent tự động, khoảng 90 giây
 
-1. Mở `/console`, chỉ vào hai khu vực **Phía khách hàng** và **Nhân viên chăm sóc**.
+1. Mở `/console`, chỉ vào hai khu vực **Phía khách hàng** và **Nhân viên chăm sóc** của SpeechToInvoice.
 2. Chọn **Agent tự động**, bấm **Bắt đầu Web Call**.
 3. Bấm **Gửi yêu cầu mẫu** cho kịch bản xác định trước **Sài Gòn → Đà Lạt, hai hành khách, chuyến buổi tối**. Agent đề xuất chuyến giường nằm 22:00 và chuyến limousine 23:30.
 4. Bấm **Chọn chuyến 22:00**. Agent chọn chuyến mô phỏng và hỏi tên/số điện thoại.

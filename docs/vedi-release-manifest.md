@@ -1,85 +1,40 @@
-# VéĐi release manifest
+# SpeechToInvoice booking-demo release checklist
 
-**Release source:** `dev@05b81ab`, chứa feature head `0303483`  
-**Verified:** 2026-07-18, Asia/Ho_Chi_Minh  
-**Production:** [https://ordervoice-vn.vercel.app/console](https://ordervoice-vn.vercel.app/console)
+**Product:** SpeechToInvoice — AI Voice Agent đặt vé xe  
+**Scope:** browser-only, two-sided deterministic demo
 
-> **Release truth:** Public release verifies deterministic demo behavior only. Any booking code, seat assignment (including `A05, A06`) and visible **Đã giữ vé** label are simulated output; none is an inventory hold, issued ticket or ticket guarantee. The UI is not release-safe inventory behavior.
+## Public capability
 
-## Scope commits
-
-| Commit | Nội dung |
-|---|---|
-| `7316168` | Bus call, trip, message và booking contracts |
-| `b49c69c` | Deterministic booking agent và confirmation rules |
-| `489a619` | Two-sided customer/care workspace |
-| `4bb2874` | Optional browser STT và device TTS controls |
-| `c858290` | VéĐi landing, design system, architecture và LiveKit docs |
-| `69bfa12` | Neon booking/audit schema và migration |
-| `66c0b51` | Auto/Human E2E, 44px targets và hydration-safe speech detection |
+The public demo always supports typed and preset passenger input. Browser speech recognition and device TTS are optional enhancements. A successful flow may display one deterministic booking code and seats, but those values are simulated: they do not reserve inventory, issue a ticket, or promise availability.
 
 ## Acceptance mapping
 
-| Tiêu chí | Source | Evidence |
+| Criterion | Source | Command |
 |---|---|---|
-| Hai phía khách và chăm sóc | `components/bus-call/{customer-call-card,care-desk-card}.tsx` | Console component test + Chromium surface E2E |
-| Human không auto reply | `bus-call-workspace.tsx` mode boundary | Unit test và Human Chromium flow có `message-agent = 0` |
-| Agent tự trả lời và nói | booking core + `device-speech.ts` | Unit speech spy + Auto Chromium flow |
-| Booking hai ghế mô phỏng xác định trước | `packages/core/src/bus-booking.ts` | Core tests + E2E mã `VD-240718-xxxx`, ghế `A05, A06`; không phải inventory hold hoặc vé thật |
-| Confirm gate/idempotency | `canConfirmBooking`, `confirmBooking` | Core duplicate-confirm test + disabled UI state |
-| Browser voice fallback | `use-speech-recognition.ts` | Unsupported/final utterance tests + hydration regression |
-| Apple-like shared design | CSS tokens, shared UI, `/design-system` | Design E2E, desktop/mobile/dark browser checks |
-| Neon boundary | `db/schema.ts`, migration `0001` | DB schema test + typecheck |
-| Project-4/LiveKit review | `docs/livekit-bus-pilot.md` | Credential and worker prerequisites documented |
-| Third-party truthfulness | `docs/integration-feasibility.md` | No unsupported VALSEA/LiveKit/PSTN/Zalo live claim |
+| Customer and staff surfaces | `apps/web/src/components/bus-call/customer-call-card.tsx`, `care-desk-card.tsx` | `pnpm test` |
+| Automatic and human-mode boundary | `apps/web/src/components/bus-call/bus-call-workspace.tsx` | `pnpm test` |
+| Deterministic itinerary, passenger facts, evidence, and code | `packages/core/src/bus-booking.ts` | `pnpm test` |
+| Explicit confirmation and duplicate-confirm reuse | `packages/core/src/bus-booking.ts` | `pnpm test` |
+| Speech fallback, replay, and stop | `apps/web/src/hooks/use-speech-recognition.ts`, `apps/web/src/lib/device-speech.ts` | `pnpm test` |
+| Responsive and accessible UI | `apps/web/src/app/globals.css`, `docs/design-system.md` | `pnpm test:e2e` |
 
-## Local quality evidence
+## Release checks
 
 ```text
-pnpm lint                              PASS
-pnpm -r --if-present typecheck         PASS, 6 workspaces
-pnpm test                              PASS, 43 tests
-pnpm test:e2e                          PASS, 4 Chromium flows
-pnpm build                             PASS, Next static routes + API type build
-git diff --check                       PASS
-tracked credential-pattern scan        PASS, no filename match
+pnpm lint
+pnpm -r --if-present typecheck
+pnpm test
+pnpm test:e2e
+pnpm build
+git diff --check
 ```
 
-## Browser evidence
+Browser verification must complete `Sài Gòn → Đà Lạt`, two passengers, an evening trip, name and phone capture, summary review, explicit `Tôi xác nhận`, one code, duplicate confirmation, and a switch to human mode. Verify desktop and mobile layouts, no framework error overlay, and no page errors.
 
-- Desktop `/console`: meaningful content, no framework error overlay, no page errors.
-- Native Web Speech capability: no React hydration recoverable error after regression fix.
-- Auto flow cho kịch bản xác định trước **Sài Gòn → Đà Lạt, two passengers, evening departure**: output mô phỏng `VD-240718-3677`, two seats `A05, A06`; không phải inventory hold, vé đã phát hành hoặc bảo đảm vé.
-- Human flow: staff reply visible, zero Agent messages, manual confirmation succeeds.
-- Mobile 390 × 844: customer/care sections stack; no horizontal overflow.
-- Dark preference: `color-scheme: dark`, semantic canvas/surface tokens resolve correctly.
+## Evidence and exclusions
 
-## External caveats
-
-- LiveKit is a documented pilot seam, not active in the zero-key public demo. A LiveKit project, token secrets and long-running Agent worker are absent.
-- VALSEA remains the required pilot provider but no sandbox key is present, so fixture protocol tests are the highest verified level.
-- Twilio/Stringee real-call tests need account/number/media credentials. Zalo remains consented replay until media entitlement is confirmed.
-- Neon tables and migration are ready; live persistence is not claimed without `DATABASE_URL`.
-- The credential exposed in chat was never stored or deployed and should be revoked/rotated by its owner.
-
-## Production evidence
-
-| Mục | Evidence |
-|---|---|
-| Vercel project | `sireals-projects/ordervoice-vn` |
-| CLI | Vercel CLI `56.3.1` |
-| Source | Local verified `dev@05b81ab`; repo không có Git remote |
-| Deployment | `dpl_D9hEjNcn7XLeRJZdMd6cFweZYw7W` |
-| Unique URL | `https://ordervoice-nbd8rnm7a-sireals-projects.vercel.app` |
-| Public alias | `https://ordervoice-vn.vercel.app` |
-| Target/state | `production` / `Ready` |
-| Build region | `iad1`, prebuilt artifact |
-| Health | `/api/health` trả `{"status":"ok"}` qua `vercel curl` |
-| Landing/design | VéĐi copy và design route render trên production |
-| Auto smoke | Kịch bản **Sài Gòn → Đà Lạt, hai hành khách, chuyến buổi tối**: output mô phỏng mã `VD-240718-3677`, ghế `A05, A06`, 4 Agent messages, không overlay; không inventory hold/bảo đảm vé |
-| Human smoke | Manual staff reply + confirm, 0 Agent messages, không overlay |
-| Error scan | `vercel logs --level error --since 1h`: không có error log |
-
-Một alias `vedi-nhaxe.vercel.app` đã được thử nhưng Vercel áp Deployment Protection. Alias đó được gỡ thay vì tắt protection; URL public chính ở trên đã được browser-verify đầy đủ.
-
-Commit manifest cuối chỉ thay đổi tài liệu ngoài Vercel project root `apps/web`; production web artifact vẫn khớp source `05b81ab`.
+- Record local command output separately from browser observations.
+- Record credentialed-pilot results only when the account, runtime, and date are known.
+- Without credentials and a durable worker, LiveKit and provider media are unavailable integrations, not public functionality.
+- Without a configured database, persistence is not claimed.
+- Payment, inventory locking, phone/SIP, remote multi-device audio, and message delivery are out of scope.
