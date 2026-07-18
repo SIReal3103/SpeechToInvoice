@@ -1,69 +1,27 @@
-# Khả năng tích hợp third party cho VéĐi
+# SpeechToInvoice provider feasibility
 
-**Kiểm tra lại:** 2026-07-18
+**Review date:** 2026-07-18. A documented adapter or anonymous endpoint is not live-provider evidence. The public demo remains credential-free, browser-local, and usable through text/presets.
 
-Bảng này tách rõ code seam, anonymous connectivity và live credential test. Bản Web Call public không cần third party và không mô phỏng thành công provider.
+| Integration | Role | Credential owner and runtime | Readiness | Fallback | Required verification evidence |
+|---|---|---|---|---|---|
+| LiveKit | Two-device room transport | Server-only project credentials: BFF signs short-lived participant tokens; separate Agent worker joins room | Pilot seam; no project credential/runtime proof recorded | Same-browser/text-preset public demo; staff takeover | Authorized token route, two devices join, worker reconnect, room/latency/deployment evidence |
+| VALSEA | Pilot-first ASR/TTS adapter | `VALSEA_API_KEY` only in Agent worker or approved gateway secret store | Fixture/protocol boundary only; sandbox smoke not recorded | Browser device speech/text/preset; text Agent reply | Consented Vietnamese audio smoke, final-message behavior, latency/error evidence |
+| LLM/TTS adapters | Conversation proposal and rendered reply; never booking authority | Worker-only approved keys | Optional pilot seam; do not claim a production realtime service | Deterministic/local text reply, browser TTS, human takeover | Provider credential smoke, tool-boundary test, failure/fallback evidence |
+| Telephony: Twilio/Stringee | Future PSTN media ingress only | Independently deployed Fastify gateway holds media/webhook credentials | Not active; no PSTN or SMS claim. Twilio protocol shape is known; Stringee raw server-media entitlement requires commercial confirmation | Browser/LiveKit or consented replay where allowed | Provisioned number/account, verified signed webhook, public WSS, consent, Vietnamese call, media/latency/cost evidence |
+| Neon | Pilot persistence for final transcript, draft, evidence, confirmation, booking, audit records | `DATABASE_URL` server/migration runtime only | Schema boundary; no connected runtime claim | Public demo browser state; stop confirmation if persistence unavailable | Reviewed migration, health check, transaction/idempotency and retention/deletion evidence |
 
-| Tích hợp | Đã có | Chưa chứng minh live | Quyết định |
-|---|---|---|---|
-| Browser Web Call | Hai phía, preset/text, optional STT/TTS | Hai thiết bị qua mạng | Dùng cho demo public |
-| LiveKit | Kiến trúc/token/room pattern đã review từ project-4 | Thiếu project credentials và Agent worker | Pilot recommended cho multi-device |
-| VALSEA | Realtime adapter + fixture protocol tests | Thiếu sandbox key | Giữ VALSEA-first theo đề bài |
-| OpenAI | Adapter fallback phát triển | Key dán trong chat không được dùng | Chỉ opt-in fallback |
-| Twilio | Media Streams μ-law adapter + hooks | Thiếu account, number, public WSS | Pilot PSTN nếu cần số thật |
-| Stringee | Đã đánh giá là lựa chọn Việt Nam | Raw server media stream chưa xác minh công khai | Hỏi commercial/support trước khi đổi |
-| Zalo | Replay file có consent trong code cũ | Không có entitlement raw call audio | Không claim live Zalo call |
-| Neon | Drizzle boundary | Thiếu `DATABASE_URL` | Bật cho pilot persistence |
-| Vercel | Next.js deploy | Không dùng làm Agent worker dài hạn | Host public web/token route |
+## Boundary rules
 
-## LiveKit
+- The BFF issues a LiveKit token only after role/session checks. It signs a short-lived room/identity-bound token server-side; no browser receives API secret or signing material.
+- The Agent worker is a separate long-lived deployment. It may submit normalized final messages/proposals through contracts, but cannot confirm a booking or write a confirmed snapshot directly.
+- Fastify is separately deployed when direct media, webhook, replay, or PSTN work is authorized. It validates signed ingress and cannot replace booking-core controls.
+- Providers may produce provisional speech, but only a final passenger message can support booking evidence. Explicit persisted confirmation and scoped idempotency remain mandatory.
+- Browser text/preset input and staff takeover remain the fallback for every pilot provider failure.
 
-LiveKit phù hợp khi khách và nhân viên cần tham gia từ hai browser. Token phải được ký server-side. Agent worker là process riêng kết nối outbound WebSocket và giữ job sống; self-host media server cần TLS/TURN/network setup. Không có credentials nên không thể test room hoặc deploy Agent thành công trong lần này.
+## Verification sequence before a provider label changes
 
-Recommended: LiveKit Cloud cho pilot, Next.js token endpoint trên Vercel, Agent worker trên host container lâu dài. Chi tiết: [`livekit-bus-pilot.md`](livekit-bus-pilot.md).
-
-Nguồn: [LiveKit authentication endpoint](https://docs.livekit.io/frontends/build/authentication/endpoint/), [self-hosting](https://docs.livekit.io/transport/self-hosting/), [Agent deployments](https://docs.livekit.io/deploy/custom/deployments/).
-
-## VALSEA và OpenAI
-
-VALSEA vẫn là provider ASR/TTS bắt buộc của pilot theo đề bài. Adapter hiện có xử lý PCM16 16 kHz mono và partial/final event fixture. Anonymous request chỉ chứng minh endpoint có auth boundary, không chứng minh transcript. Cần `VALSEA_API_KEY` sandbox để chạy live smoke với audio có consent.
-
-OpenAI là fallback phát triển, không được dùng để claim VALSEA compliance. Credential từng xuất hiện trong chat không được copy vào source, command, env hoặc Vercel. Chủ key cần revoke/rotate.
-
-Nguồn: [VALSEA Realtime](https://valsea.ai/docs/realtime), [OpenAI voice agents](https://platform.openai.com/docs/guides/voice-agents).
-
-## Điện thoại tại Việt Nam
-
-### Twilio
-
-Twilio Media Streams có protocol rõ, base64 μ-law 8 kHz qua secure WebSocket, và adapter cũ đã có fixture tests. Live PSTN cần account SID/token, số được provision/verified, webhook HTTPS và public WSS. Test credentials không chứng minh được Media Streams audio callback.
-
-Nguồn: [Twilio Media Streams](https://www.twilio.com/docs/voice/media-streams), [test credentials](https://www.twilio.com/docs/iam/test-credentials), [Vietnam Voice pricing](https://www.twilio.com/en-us/voice/pricing/vn).
-
-### Stringee
-
-Stringee có Call API/Web SDK hướng thị trường Việt Nam và có thể thuận lợi hơn về số/gọi nội địa. Tài liệu public đã review chưa xác lập một raw server audio stream tương đương Twilio Media Streams cho voice-agent pipeline. Vì vậy chưa thay adapter chỉ dựa trên giả định. Cần xác nhận entitlement, audio egress format, latency, recording consent và pricing với Stringee trước pilot.
-
-Nguồn: [Stringee Call API overview](https://developer.stringee.com/docs/call-api-overview).
-
-## Zalo audio
-
-Không tìm thấy public contract đảm bảo app được truy cập raw audio của cuộc gọi Zalo tùy ý. Hướng an toàn vẫn là file replay do người vận hành chọn và có consent, hoặc chương trình partner/OA được xác nhận bằng văn bản. Không dùng chữ “live Zalo” cho replay.
-
-Nguồn: [Zalo Developers](https://developers.zalo.me/docs/).
-
-## Neon
-
-Demo hiện tại dùng state trong browser để không phụ thuộc credential. Neon nên lưu final transcript, booking snapshot và audit transition trong pilot; không lưu partial transcript hoặc raw audio mặc định. Live database test bị chặn vì chưa có `DATABASE_URL`.
-
-Nguồn: [Neon serverless driver](https://neon.com/docs/serverless/serverless-driver).
-
-## Checklist khi có credentials
-
-1. Rotate mọi key từng chia sẻ ngoài secret manager.
-2. Cấp LiveKit project và VALSEA sandbox credentials trong encrypted environment.
-3. Deploy token endpoint và Agent worker; test room giữa hai thiết bị thật.
-4. Chạy Vietnamese STT/TTS sample có consent, đo transcript final latency và barge-in.
-5. Chọn Twilio hoặc Stringee sau một cuộc gọi Việt Nam thật và kiểm chứng media access.
-6. Bật Neon migration; xác nhận duplicate final/confirm không tạo booking thứ hai.
-7. Ghi ngày, account mode, region, latency và outcome vào file này trước khi đổi nhãn UI.
+1. Store credentials in the named server/worker/gateway secret owner; scan source/logs to confirm redaction.
+2. Run a consented smoke in the intended runtime, then record date, deployment ID, account mode, region where relevant, correlation ID, latency, success and failure behavior.
+3. Exercise malformed/duplicate/replay input and provider disconnect; verify fallback and that no extra booking is created.
+4. For Neon, run reviewed migration and confirmation transaction tests. For telephony, verify a real authorized media call before claiming PSTN capability.
+5. Keep the integration labelled pilot seam or unavailable until this evidence exists; do not infer live inventory, payment, SMS, PSTN, or production realtime from an adapter.
