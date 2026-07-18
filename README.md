@@ -1,34 +1,25 @@
-# VéĐi
+# SpeechToInvoice
 
-VéĐi là demo đặt vé nhà xe bằng hội thoại tiếng Việt. Một màn hình trình bày đồng thời phía khách hàng và phía chăm sóc khách hàng, hỗ trợ hai chế độ:
+**SpeechToInvoice** là AI Voice Agent đặt vé xe bằng tiếng Việt. Sản phẩm cung cấp một Web Call trong trình duyệt, nơi hành khách nói hoặc nhập yêu cầu chuyến đi, còn nhân viên chăm sóc khách hàng và nhà xe cùng giữ quyền kiểm soát quy trình đặt vé.
 
-- **Nhân viên:** khách gửi yêu cầu, nhân viên tự nhập và phát câu trả lời, sau đó xác nhận thủ công.
-- **Agent tự động:** engine thu thập hành trình, đề xuất chuyến, hỏi thông tin hành khách, đọc lại và chỉ chốt sau câu xác nhận rõ ràng.
+## Vai trò
 
-Demo Web Call chạy ngay trong trình duyệt, không cần số điện thoại, LiveKit, API key hay database. Mic STT và giọng đọc tiếng Việt dùng khả năng của trình duyệt/thiết bị khi có; câu mẫu và text là fallback bảo đảm.
+| Vai trò | Trách nhiệm |
+|---|---|
+| Hành khách | Cung cấp nhu cầu hành trình, thông tin người đi và xác nhận rõ ràng trước khi nhận mã đặt vé. |
+| Nhân viên chăm sóc khách hàng | Quan sát hội thoại, trả lời thủ công, tiếp quản Agent và xác nhận thay hành khách khi chính sách cho phép. |
+| Nhà xe | Cung cấp dữ liệu chuyến đi và vận hành dịch vụ; không có cam kết giữ chỗ thực trong bản demo. |
 
-## Đã triển khai
+## Luồng đặt vé
 
-- Luồng mẫu Sài Gòn → Đà Lạt, hai vé, chuyến 22:00, thông tin hành khách và mã vé ổn định.
-- Hai phía khách hàng và nhân viên chăm sóc trong cùng workspace responsive.
-- Chuyển Human/Agent giữa cuộc gọi mà không mất transcript hoặc phiếu vé.
-- Agent đặt vé xác định, không phụ thuộc LLM nên demo không bị lỗi do quota hoặc mạng.
-- Web Speech Recognition `vi-VN` tùy chọn và device Speech Synthesis có phát lại/dừng.
-- Điều kiện xác nhận đầy đủ, giữ ghế theo số hành khách và idempotency cho mã vé.
-- Next.js App Router, design tokens Apple-like calm, light/dark mode, Playwright E2E.
-- Các adapter VALSEA, OpenAI, Twilio và Neon từ kiến trúc trước được giữ làm seam cho pilot, không bị trình bày là live khi chưa có credentials.
+1. Hành khách bắt đầu **Web Call** hai phía trong trình duyệt.
+2. Chọn chế độ **Agent** hoặc **Nhân viên**. Nhân viên có thể tiếp quản bất kỳ lúc nào mà không mất transcript hay bản nháp.
+3. Agent tìm tuyến, đề xuất chuyến, rồi thu thập ngày đi, số hành khách, họ tên và số điện thoại Việt Nam.
+4. Hệ thống đọc lại tóm tắt có bằng chứng từ các tin nhắn cuối cùng của hành khách.
+5. Hành khách hoặc nhân viên được ủy quyền xác nhận rõ ràng.
+6. Hệ thống cấp đúng một mã đặt vé idempotent. Một lần xác nhận lặp lại trả về mã hiện có.
 
-## Kiến trúc
-
-```text
-apps/web                  Next.js 16, Web Call demo, browser voice, Vercel target
-packages/contracts       Zod contracts cho cuộc gọi, chuyến xe và phiếu vé
-packages/core            Booking agent xác định và quy tắc xác nhận
-apps/api + providers     Seam VALSEA/Twilio/OpenAI cho pilot có credentials
-db                       Neon/Drizzle persistence boundary
-```
-
-Thiết kế hiện tại ưu tiên demo chắc chắn. LiveKit nhiều thiết bị là bước pilot riêng vì cần room credentials, token endpoint, media room và một Agent worker chạy lâu dài. Quyết định và đường triển khai nằm trong [`docs/livekit-bus-pilot.md`](docs/livekit-bus-pilot.md).
+Browser speech recognition và device TTS là progressive enhancement: preset và text input luôn là phương án dự phòng đáng tin cậy.
 
 ## Chạy local
 
@@ -37,29 +28,16 @@ pnpm install
 pnpm dev:web
 ```
 
-Mở `http://localhost:3000/console`:
+Mở `http://localhost:3000/console`, sau đó demo theo thứ tự:
 
-1. Chọn **Agent tự động** rồi **Bắt đầu Web Call**.
-2. Chạy lần lượt bốn câu demo từ yêu cầu đến xác nhận.
-3. Quan sát mã vé, ghế và phản hồi phát bằng giọng thiết bị.
-4. Tải lại trang, chọn **Nhân viên** để demo manual reply và xác nhận thủ công.
+1. Chọn **Agent** và bắt đầu Web Call.
+2. Nói hoặc nhập `Sài Gòn → Đà Lạt`, hai hành khách và chuyến buổi tối.
+3. Cung cấp thông tin hành khách, nghe tóm tắt và xác nhận rõ ràng.
+4. Chuyển sang **Nhân viên** để thể hiện nhân viên tiếp quản cuộc gọi.
 
-Kịch bản chi tiết: [`docs/vedi-demo-script.md`](docs/vedi-demo-script.md).
+## Phạm vi
 
-## Environment
-
-Bản demo mặc định không cần biến môi trường. Chỉ thêm secret qua Vercel/host secret manager khi thử pilot; không đưa key vào source hoặc biến `NEXT_PUBLIC_*`.
-
-| Biến | Mục đích |
-|---|---|
-| `DATABASE_URL` | Neon Postgres cho persistence pilot |
-| `VALSEA_API_KEY` | VALSEA ASR/TTS server-side theo yêu cầu đề bài |
-| `OPENAI_API_KEY` | Fallback phát triển, không thay thế compliance VALSEA |
-| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Token service và Agent worker LiveKit |
-| `NEXT_PUBLIC_LIVEKIT_URL` | URL room công khai, tuyệt đối không chứa secret |
-| `TWILIO_*` | Pilot số điện thoại và Media Streams |
-
-Credential từng được dán vào hội thoại không được dùng, lưu hoặc deploy. Chủ key nên revoke/rotate key đó.
+Demo sử dụng danh mục chuyến tĩnh hoặc dữ liệu từ provider khi có. Demo không xử lý thanh toán, khóa ghế thực, gửi tin nhắn giao nhận, PSTN/SIP, phòng media từ xa, hoặc xác nhận tự động.
 
 ## Quality gates
 
@@ -71,17 +49,10 @@ pnpm test:e2e
 pnpm build
 ```
 
-## Deploy
+## Tài liệu
 
-Web demo được deploy vào Vercel. Bản demo không cần deploy media server. Khi chuyển sang LiveKit, dùng LiveKit Cloud để pilot nhanh hoặc deploy LiveKit Server và Agent worker trên host hỗ trợ kết nối lâu dài; Vercel vẫn phục vụ Next.js và token endpoint.
-
-Demo production: [https://ordervoice-vn.vercel.app/console](https://ordervoice-vn.vercel.app/console)
-
-## Tài liệu chính
-
-- [Kiến trúc hiện tại](docs/architecture.md)
-- [Thiết kế sản phẩm](docs/superpowers/specs/2026-07-18-vedi-bus-ticket-voice-demo-design.md)
-- [LiveKit và project-4 review](docs/livekit-bus-pilot.md)
-- [Khả năng tích hợp third party](docs/integration-feasibility.md)
-- [Design system](docs/design-system.md)
-- [Demo script](docs/vedi-demo-script.md)
+- [Quy trình phát triển](workflow.md)
+- [Product vision](specs/product-vision.md)
+- [Features](specs/features.md)
+- [Domain boundaries](specs/domains.md)
+- [API contracts](specs/api-contracts.md)

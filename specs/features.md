@@ -1,42 +1,37 @@
-# Feature Specification — VéĐi
+# Feature Specification — SpeechToInvoice
 
-## F-01: Two-sided Web Call
+## F-01: Two-sided browser Web Call
 
-`/console` shows `Phía khách hàng` and `Nhân viên chăm sóc` together. Start/end state and elapsed time are shared. Copy explicitly states that the demo runs in one browser.
+`/console` hiển thị đồng thời phía hành khách và nhân viên chăm sóc khách hàng. Phiên chạy trong một trình duyệt; không tuyên bố kết nối PSTN/SIP hay remote media room.
 
-## F-02: Human and automatic modes
+## F-02: Agent and human modes
 
-The mode selector offers `Nhân viên` and `Agent tự động`. Human mode never sends an automatic reply. Auto mode responds after each final customer message. Switching to human stops later automation and keeps current state.
+Mode selector cung cấp `agent` và `human`. Agent phản hồi sau final passenger message; human mode chỉ gửi phản hồi do nhân viên chủ động. Nhân viên có thể tiếp quản Agent và giữ transcript cùng booking draft.
 
-## F-03: Guaranteed customer input
+## F-03: Route discovery and trip proposal
 
-Customer text and four ordered demo presets always work. Browser speech recognition may provide Vietnamese interim/final text when supported. Unsupported or denied recognition never blocks the demo.
+Agent nhận điểm đi, điểm đến, ngày đi và số hành khách, sau đó đề xuất chuyến từ danh mục tĩnh hoặc nguồn provider đã bật. Không có tuyên bố về việc khóa ghế thực.
 
-## F-04: Deterministic booking agent
+## F-04: Passenger collection
 
-The agent supports Sài Gòn → Đà Lạt, 1–6 passengers, evening travel, static trip proposals, passenger name/phone and explicit confirmation. Unknown input produces one safe clarification. Replies remain compact enough for speech.
+Final passenger message điền hoặc sửa điểm đi, điểm đến, ngày đi, số hành khách, chuyến đã chọn, họ tên hành khách và số điện thoại Việt Nam. Từng giá trị phải giữ evidence message IDs.
 
-## F-05: Human customer care
+## F-05: Summary and confirmation
 
-Staff can send a text reply, speak it through device TTS, use a suggested response and take over from auto mode. Staff sees the same transcript and current booking facts.
+Khi draft đã đủ dữ liệu, Agent hoặc nhân viên đọc tóm tắt và yêu cầu explicit confirmation. Agent không tự xác nhận. Hành khách hoặc nhân viên được ủy quyền là chủ thể hợp lệ để xác nhận.
 
-## F-06: Evidence-backed draft
+## F-06: Idempotent booking code
 
-Origin, destination, date, passenger count, selected trip and passenger data retain customer-message IDs. Missing required values keep the draft in `collecting` or `awaiting_confirmation`.
+Confirmation hợp lệ chuyển draft sang `confirmed` và tạo một `bookingCode`. Confirmation lặp lại giữ nguyên trạng thái và trả lại booking code hiện có.
 
-## F-07: Confirmation invariant
+## F-07: Browser voice enhancement
 
-Booking confirmation requires selected trip, passenger count, passenger name, valid Vietnamese mobile number, enough seats and explicit customer/staff action. Repeated confirmation reuses one booking code.
+Browser speech recognition `vi-VN` và device TTS hỗ trợ nhập/phát lời nói khi thiết bị cho phép. Text input và preset phải luôn chạy được khi quyền microphone bị từ chối hoặc API không hỗ trợ.
 
-## F-08: Audible reply
+## F-08: Staff takeover
 
-Agent/staff replies can use `speechSynthesis` with `vi-VN`. Audio follows a user-triggered flow, has visible replay/stop controls, and degrades to readable text.
+Nhân viên thấy transcript, evidence và draft hiện tại; có thể trả lời thủ công, tiếp quản Agent và xác nhận theo chính sách. Takeover không làm mất trạng thái.
 
-## F-09: LiveKit pilot seam
+## F-09: Explicit exclusions
 
-This release does not use or claim LiveKit. Pilot architecture uses a server-only token endpoint, LiveKit room transport and a named agent worker after credentials exist. Booking intelligence remains transport-independent.
-
-## F-10: Design system
-
-`/design-system` documents VéĐi semantic colors, type, buttons, inputs, mode/status controls, conversation bubbles and booking facts. Console remains responsive and reduced-motion safe.
-
+Phạm vi này không có payment, real seat lock, delivery messaging, PSTN/SIP, remote media rooms hoặc autonomous confirmation.

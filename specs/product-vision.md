@@ -1,38 +1,33 @@
-# Product Vision — VéĐi
+# Product Vision — SpeechToInvoice
 
 ## Purpose
 
-VéĐi is a Vietnamese voice-assisted bus-ticket workspace. It lets a passenger ask for a trip naturally while customer-care staff watch the same conversation, take over when needed, and confirm a reviewable booking. The hackathon demo prioritizes a complete, repeatable Web Call over unavailable phone or LiveKit credentials.
+SpeechToInvoice là AI Voice Agent đặt vé xe bằng tiếng Việt. Hành khách và nhân viên chăm sóc khách hàng cùng làm việc trong một Web Call hai phía: Agent thu thập yêu cầu và đề xuất chuyến; nhân viên giữ quyền quan sát, trả lời và tiếp quản. Nhà xe vận hành dữ liệu chuyến và chính sách dịch vụ.
 
 ## Users
 
 | User | Need | Product outcome |
 |---|---|---|
-| Passenger | Book a suitable trip without navigating a long form | Conversational route search, clear fare, seats and confirmation code |
-| Customer-care employee | See what the passenger asked and intervene safely | Shared transcript, extracted booking, human mode and explicit confirmation |
-| Bus operator | Demonstrate automation without losing operational control | Auto-agent mode, staff takeover, evidence and deterministic booking rules |
+| Hành khách | Đặt chuyến nhanh bằng giọng nói hoặc text | Tìm tuyến, đề xuất chuyến, tóm tắt rõ ràng và mã đặt vé sau xác nhận. |
+| Nhân viên chăm sóc khách hàng | Can thiệp an toàn khi cuộc gọi cần hỗ trợ | Transcript chung, bản nháp có evidence, trả lời thủ công và takeover. |
+| Nhà xe | Giới thiệu dịch vụ mà vẫn kiểm soát vận hành | Dữ liệu chuyến, chính sách xác nhận và không có cam kết vượt quá provider đã bật. |
 
-## Principles
+## Product principles
 
-1. Two sides remain visible: passenger experience and customer-care control.
-2. Agent automation is a mode, not an irreversible handoff; staff can take over without losing state.
-3. A final customer message may update the draft; provisional speech may not.
-4. Explicit confirmation is required before a booking code is issued.
-5. Provider readiness is truthful. The zero-key demo never claims a real phone or LiveKit connection.
-6. Preset and text controls always work; browser speech is progressive enhancement.
+1. Web Call luôn có hai phía: hành khách và nhân viên chăm sóc khách hàng.
+2. Agent và human là các mode chuyển đổi được; takeover không mất trạng thái.
+3. Chỉ final passenger message mới có thể điền hoặc sửa booking draft.
+4. Mọi dữ liệu trích xuất lưu evidence message IDs.
+5. Tóm tắt và explicit confirmation là cổng bắt buộc trước khi cấp booking code.
+6. Repeated confirmation trả lại booking code có sẵn.
+7. Browser speech và device TTS là progressive enhancement; text/preset là fallback.
 
-## MVP success measures
+## Success scenario
 
-- Complete Sài Gòn → Đà Lạt booking for two passengers in under two minutes.
-- Demonstrate both `Nhân viên` and `Agent tự động` modes.
-- Auto agent proposes a trip, collects passenger details, reads a summary and confirms once.
-- Human mode sends no automatic reply and permits explicit staff response.
-- Every extracted value links to at least one customer message.
-- Demo works on deployed Vercel without provider credentials and at desktop/mobile widths.
+Hành khách đặt Sài Gòn → Đà Lạt cho hai người: Agent tìm tuyến, đề xuất chuyến buổi tối, thu thập ngày đi cùng thông tin hành khách, đọc tóm tắt và chờ xác nhận. Hệ thống phát hành một mã đặt vé. Nhân viên sau đó có thể tiếp quản mà không mất hội thoại hay bản nháp.
 
 ## Scope
 
-Included: two-sided Web Call workspace, deterministic bus catalog and agent, text/preset input, optional browser speech recognition, device TTS, staff takeover, evidence-backed booking draft, idempotent demo confirmation, Apple-like shared UI, tests and production deployment.
+Included: browser Web Call, Agent/human modes, route discovery, trip proposal, passenger collection, evidence-backed draft, summary, explicit confirmation, idempotent booking code, staff takeover, text/preset input và browser voice enhancement.
 
-Excluded: payment, real seat inventory lock, SMS/Zalo delivery, PSTN/SIP, remote two-device audio, production LiveKit deployment without project credentials, and autonomous purchase without explicit confirmation.
-
+Excluded: payment, real seat lock, delivery messaging, PSTN/SIP, remote media rooms và autonomous confirmation.

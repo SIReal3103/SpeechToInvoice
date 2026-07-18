@@ -1,34 +1,33 @@
-# Domain Boundaries — VéĐi
+# Domain Boundaries — SpeechToInvoice
 
 ## Web Call session
 
-Owns call lifecycle, elapsed time, mode and role presence. The demo session is local to one browser and visibly labelled. It does not claim PSTN, SIP or remote-room connectivity.
+Owns browser session lifecycle, mode (`agent`/`human`), role presence and staff takeover. It keeps both sides visible and does not own PSTN/SIP or remote media connectivity.
 
 ## Conversation
 
-Owns ordered customer, staff, agent and system messages. Only final customer messages enter booking extraction. Each message keeps channel and timestamp provenance.
+Owns ordered messages from passenger, staff, agent and system. A passenger message has `final` and channel provenance. Only final passenger messages are input to extraction.
 
-## Booking intelligence
+## Trip discovery
 
-Owns static trip catalog, supported-route parsing, missing-slot detection, fare arithmetic, seat selection and confirmation invariants. It is pure TypeScript and cannot access browser APIs or send audio.
+Owns supported routes, trip proposals and provider-sourced availability only when that provider is enabled. It does not promise a real seat lock.
+
+## Booking draft
+
+Owns origin, destination, travel date, passenger count, selected trip, passenger name, Vietnamese phone number, evidence IDs, status and booking code. It enforces the transition from collection through proposal and confirmation.
 
 ## Agent orchestration
 
-Owns the next concise Vietnamese reply for `Agent tự động`. It reads a final customer message and booking draft, then returns a new draft plus reply. It cannot charge money or bypass confirmation.
+Owns concise Vietnamese replies, missing-field prompts, trip proposals and summary requests. It may update a draft only from a final passenger message; it cannot autonomously confirm or issue a booking code.
 
-## Human customer care
+## Customer care
 
-Owns manual replies, staff takeover and explicit staff confirmation. Switching modes preserves messages and booking state.
+Owns manual replies, staff takeover and staff confirmation when policy permits. It preserves conversation and draft state when changing mode.
+
+## Confirmation
+
+Owns explicit confirmation validation and idempotent issuance. Given an already confirmed draft, it returns the existing booking code without creating a new code.
 
 ## Voice interface
 
-Owns optional browser speech recognition and device speech synthesis. Unsupported/denied microphone access degrades to preset and text input. Voice adapters cannot mutate a booking directly.
-
-## Realtime transport adapters
-
-Own future LiveKit, WebRTC or phone transport. Existing VALSEA/Twilio modules remain isolated legacy seams. No transport credential enters client code.
-
-## UI
-
-Owns presentation and user intent. It composes customer and customer-care surfaces from typed domain results; it does not implement booking rules.
-
+Owns optional browser speech recognition and device TTS. It degrades to text/preset input and cannot mutate a booking directly.

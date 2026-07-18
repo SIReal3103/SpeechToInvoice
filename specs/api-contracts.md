@@ -1,22 +1,26 @@
-# API and Event Contracts — VéĐi
+# API and Event Contracts — SpeechToInvoice
 
-All text is UTF-8 Vietnamese. Public demo requires no provider credential and stores no personal data remotely.
+SpeechToInvoice public demo uses UTF-8 Vietnamese and a browser Web Call. The contract is transport-independent: browser speech is optional and text/preset input remains supported.
 
-## Deployed web surface
+## Web surface
 
 | Method | Path | Response | Invariant |
 |---|---|---|---|
 | `GET` | `/api/health` | `{ status: 'ok' }` | no provider or database dependency |
-| `GET` | `/console` | VéĐi Web Call workspace | deterministic no-key demo |
-| `GET` | `/design-system` | shared token/component catalogue | same primitives as console |
+| `GET` | `/console` | SpeechToInvoice Web Call workspace | deterministic browser demo |
+| `GET` | `/design-system` | shared token/component catalogue | same UI primitives as console |
 
-## Core contracts
+## Core types
 
 ```ts
-type CallMode = 'human' | 'auto'
+type CallMode = 'agent' | 'human'
 type CallStatus = 'idle' | 'connected' | 'ended'
-type CallRole = 'customer' | 'staff' | 'agent' | 'system'
-type BookingStatus = 'collecting' | 'trip_proposed' | 'awaiting_confirmation' | 'confirmed'
+type CallRole = 'passenger' | 'staff' | 'agent' | 'system'
+type BookingStatus =
+  | 'collecting'
+  | 'trip_proposed'
+  | 'awaiting_confirmation'
+  | 'confirmed'
 
 type CallMessage = {
   id: string
@@ -34,22 +38,25 @@ type BookingDraft = {
   status: BookingStatus
   origin: string | null
   destination: string | null
-  travelDateLabel: string | null
-  timeWindow: string | null
+  travelDate: string | null
   passengerCount: number | null
   selectedTrip: BusTrip | null
-  seats: string[]
   passengerName: string | null
-  phone: string | null
-  totalFareVnd: number | null
-  bookingCode: string | null
+  vietnamesePhone: string | null
   evidenceMessageIds: string[]
+  bookingCode: string | null
 }
 ```
 
-`confirmed` is valid only when trip, passenger count, passenger name, phone, one seat per passenger and booking code exist.
+## State and provenance invariants
 
-## Deterministic agent boundary
+- `advanceBookingAgent` accepts only `CallMessage` values where `role === 'passenger'` and `final === true`.
+- A final passenger message may fill or revise origin, destination, travel date, passenger count, selected trip, passenger name and Vietnamese phone number; each filled value must be traceable through `evidenceMessageIds`.
+- A draft is `awaiting_confirmation` only after the required data and a summary are available.
+- `confirmed` requires a selected trip, passenger count, passenger name, valid Vietnamese phone number, explicit confirmation and one `bookingCode`.
+- Intermediate speech and messages from staff or Agent cannot populate passenger facts.
+
+## Agent and confirmation boundary
 
 ```ts
 type AgentTurn = {
@@ -58,24 +65,14 @@ type AgentTurn = {
 }
 
 advanceBookingAgent(draft: BookingDraft, message: CallMessage): AgentTurn
-confirmBooking(draft: BookingDraft, actor: 'customer' | 'staff'): BookingDraft
+confirmBooking(
+  draft: BookingDraft,
+  actor: 'passenger' | 'staff'
+): BookingDraft
 ```
 
-Agent input must be a final customer message. Confirmation is idempotent: existing `bookingCode` and seats are preserved.
+`confirmBooking` may be called after explicit confirmation by the passenger or an authorized staff member. It is idempotent: if `draft.bookingCode` exists, return the existing draft and code.
 
-## Future LiveKit token endpoint
+## Provider boundary and exclusions
 
-Not implemented or exposed in this release. Pilot endpoint will accept authenticated participant identity and server-controlled room name, returning only short-lived join token and `wss` URL. `LIVEKIT_API_SECRET` remains server-only.
-
-```ts
-POST /api/livekit/token
-{ roomName: string, participantName: string, role: 'customer' | 'staff' }
-
-201
-{ serverUrl: string, participantToken: string }
-```
-
-## Legacy compatibility
-
-Existing Fastify VALSEA/Twilio/order endpoints remain in source for the previous MVP and its tests. VéĐi public UI does not call them. A later pilot may replace their order projection with booking tools after LiveKit/provider credentials are provisioned.
-
+Trip data may be static or provider-sourced when the provider is enabled and verified. No public contract claims payment, real seat lock, delivery messaging, PSTN/SIP, remote media rooms or autonomous confirmation.
