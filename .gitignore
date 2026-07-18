@@ -21,5 +21,6 @@ agent/.venv/
 agent/.pytest_cache/
 agent/.ruff_cache/
 agent/__pycache__/
+agent/dist/
 agent/livekit.toml
 agent/*.egg-info/
