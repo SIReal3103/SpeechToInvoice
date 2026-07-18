@@ -1,6 +1,6 @@
 # API and Event Contracts — SpeechToInvoice
 
-SpeechToInvoice public demo uses UTF-8 Vietnamese and a browser Web Call. The contract is transport-independent: browser speech is optional and text/preset input remains supported.
+This document names two deliberately separate contracts. The **current public browser demo** contract below is source-compatible with `packages/contracts/src/index.ts` and `packages/core/src/bus-booking.ts`. The **target credentialed-pilot safety contract** is a versioned design target; it is not implemented by, persisted by, or claimed for the public demo.
 
 ## Web surface
 
@@ -10,12 +10,14 @@ SpeechToInvoice public demo uses UTF-8 Vietnamese and a browser Web Call. The co
 | `GET` | `/console` | SpeechToInvoice Web Call workspace | deterministic browser demo |
 | `GET` | `/design-system` | shared token/component catalogue | same UI primitives as console |
 
-## Core types
+## Current public browser-demo contract
+
+The public demo is a same-browser, in-memory state machine. It accepts text and presets reliably, with optional device speech. It has no server confirmation endpoint, durable confirmation event, staff-authorization record, server-derived idempotency scope, request hash, or accepted-summary hash.
 
 ```ts
-type CallMode = 'agent' | 'human'
+type CallMode = 'human' | 'auto'
 type CallStatus = 'idle' | 'connected' | 'ended'
-type CallRole = 'passenger' | 'staff' | 'agent' | 'system'
+type CallRole = 'customer' | 'staff' | 'agent' | 'system'
 type BookingStatus =
   | 'collecting'
   | 'trip_proposed'
@@ -26,15 +28,47 @@ type CallMessage = {
   id: string
   conversationId: string
   role: CallRole
-  /** Persisted identity of the person or service that authored this message. */
-  authorId: string
   text: string
   createdAt: string
   channel: 'voice' | 'text' | 'preset'
   final: boolean
 }
 
-type RequiredBookingField =
+type BookingDraft = {
+  id: string
+  conversationId: string
+  status: BookingStatus
+  origin: string | null
+  destination: string | null
+  travelDateLabel: string | null
+  timeWindow: string | null
+  passengerCount: number | null
+  selectedTrip: BusTrip | null
+  seats: string[]
+  passengerName: string | null
+  phone: string | null
+  totalFareVnd: number | null
+  bookingCode: string | null
+  evidenceMessageIds: string[]
+}
+```
+
+`advanceBookingAgent` accepts only final (`final === true`) `customer` messages. When a supported message changes the draft, its ID is appended to the flat `evidenceMessageIds` array. That array is not field-level evidence: it neither maps a field to a supporting message nor validates that a message supports the current field value.
+
+The demo's readiness check requires these seven current values: `origin`, `destination`, `travelDateLabel`, `passengerCount`, `selectedTrip`, `passengerName`, and `phone`. `timeWindow`, `seats`, and `totalFareVnd` are derived summary/output data, not readiness prerequisites. The automatic path recognizes supported Vietnamese confirmation keywords; the staff surface can invoke its manual demo confirm action. Neither behavior creates or resolves a persisted explicit-confirmation event, and the staff action performs no authorization check.
+
+Once an in-memory draft is confirmed, `confirmBooking` returns that same draft and its deterministic `bookingCode` on a repeat call. This is demo-state reuse only—not a scoped API idempotency guarantee—and it does not define request-key, payload-conflict, or cross-scope behavior.
+
+Trip data is static in the public demo. Any displayed code, seats, fare, or **Đã giữ vé** state is deterministic demonstration output, not a ticket, inventory hold, or availability promise.
+
+## Target credentialed-pilot safety contract (v1)
+
+This is the named target contract for a credentialed, persistent pilot. It intentionally uses a separate schema namespace and names from the public demo: `agent` rather than `auto`, `passenger` rather than `customer`, `travelDate` rather than `travelDateLabel`, `vietnamesePhone` rather than `phone`, and `fieldEvidenceMessageIds` rather than `evidenceMessageIds`.
+
+```ts
+type PilotCallMode = 'agent' | 'human'
+type PilotCallRole = 'passenger' | 'staff' | 'agent' | 'system'
+type PilotRequiredBookingField =
   | 'origin'
   | 'destination'
   | 'travelDate'
@@ -43,7 +77,7 @@ type RequiredBookingField =
   | 'passengerName'
   | 'vietnamesePhone'
 
-type BookingDraft = {
+type PilotBookingDraft = {
   id: string
   conversationId: string
   status: BookingStatus
@@ -54,26 +88,9 @@ type BookingDraft = {
   selectedTrip: BusTrip | null
   passengerName: string | null
   vietnamesePhone: string | null
-  /** The final passenger message that supports the current value of each field. */
-  fieldEvidenceMessageIds: Partial<Record<RequiredBookingField, string>>
+  fieldEvidenceMessageIds: Partial<Record<PilotRequiredBookingField, string>>
+  summary: string | null
   bookingCode: string | null
-}
-```
-
-## State and provenance invariants
-
-- `advanceBookingAgent` accepts only `CallMessage` values where `role === 'passenger'` and `final === true`.
-- A final passenger message may fill or revise origin, destination, travel date, passenger count, selected trip, passenger name and Vietnamese phone number. Its message ID replaces the corresponding `fieldEvidenceMessageIds` entry; evidence for an earlier value is not sufficient for a revised value.
-- Before the server may set `awaiting_confirmation`, **all seven** fields in `RequiredBookingField` must be non-null and valid, and every one must have a `fieldEvidenceMessageIds` entry. Each referenced message must exist in the same conversation and be a final (`final === true`) passenger (`role === 'passenger'`) message that supports that field's current value. A summary must also be available.
-- `confirmed` has the same seven-field, field-level final-passenger-message evidence, and summary requirements as `awaiting_confirmation`, plus a valid explicit confirmation event and exactly one `bookingCode`.
-- Intermediate speech and messages from staff or Agent cannot populate passenger facts.
-
-## Agent and confirmation boundary
-
-```ts
-type AgentTurn = {
-  draft: BookingDraft
-  reply: string
 }
 
 type ConfirmationEvent = {
@@ -92,30 +109,32 @@ type StaffConfirmationAuthorization = {
   active: boolean
 }
 
-type ConfirmBookingInput = {
-  /** ID of the persisted explicit-confirmation event, not inferred from draft state. */
+type PilotConfirmBookingInput = {
   confirmationEventId: string
   actor: 'passenger' | 'staff'
-  /** Required when actor is staff; it binds the authorization to this conversation. */
   staffAuthorization?: StaffConfirmationAuthorization
+  idempotencyKey: string
+  /** Derived by the server from conversation, draft, actor role and actor ID. */
+  idempotencyScope?: never
+  /** Calculated by the server from the normalized command. */
+  requestHash?: never
+  /** Calculated by the server from the read-back summary the actor accepted. */
+  acceptedSummaryHash?: never
 }
-
-advanceBookingAgent(draft: BookingDraft, message: CallMessage): AgentTurn
-confirmBooking(
-  draft: BookingDraft,
-  input: ConfirmBookingInput
-): BookingDraft
 ```
 
-`confirmBooking` validates before it may issue **or reuse** a booking code:
+For the target pilot, `awaiting_confirmation` and `confirmed` require all seven `PilotRequiredBookingField` values, a current field-to-final-passenger-message entry for each value, and a persisted summary. `timeWindow`, fare, and seat assignments remain derived summary data rather than readiness prerequisites.
 
-1. Validate the seven required values, the summary, and the field-level final-passenger-message evidence described above. A new confirmation must start from `awaiting_confirmation`; `confirmed` is accepted only to validate a repeat confirmation for code reuse.
-2. Resolve `confirmationEventId`; it must exist, belong to the draft conversation, have `kind === 'explicit_booking_confirmation'`, and identify a persisted final message in the same conversation. That message's role must match `input.actor`.
-3. If `input.actor === 'staff'`, require the confirmation message's `authorId` to equal `ConfirmationEvent.actorId`, then require `staffAuthorization` and verify `active === true`, `permission === 'booking:confirm'`, and that its `conversationId` and `staffId` match the confirmation event's `conversationId` and `actorId`. Passenger confirmation must be represented by a passenger event and cannot borrow staff authorization.
-4. Only after these checks, return the existing `bookingCode` when present; otherwise atomically issue one code, persist it, and set the draft to `confirmed`. Concurrent successful retries must observe the same persisted code.
+`confirmPilotBooking` must resolve a persisted explicit confirmation event in the same conversation. A staff actor must have a matching active, conversation-bound `booking:confirm` authorization. The server derives the idempotency scope from the conversation, draft, actor role, and actor ID, stores that scope with the caller's `idempotencyKey`, a normalized `requestHash`, and the accepted-summary hash.
 
-This contract makes confirmation explicit: the Agent cannot manufacture a confirmation event or autonomously call `confirmBooking`.
+| Retry case | Required target-pilot behavior |
+|---|---|
+| Same scope, same key, same normalized payload and accepted summary | Return the originally accepted booking code. |
+| Same scope and key, changed payload or accepted summary | Reject with `IDEMPOTENCY_CONFLICT`; do not return or create a code. |
+| Same raw key in another server-derived scope | Reject with `IDEMPOTENCY_SCOPE_CONFLICT`; do not disclose or return another scope's code. |
+
+The persistent pilot command must make this decision transactionally, with uniqueness on `(idempotencyScope, idempotencyKey)`. See `docs/data-model.md` for the target storage design.
 
 ## Provider boundary and exclusions
 
-Trip data may be static or provider-sourced when the provider is enabled and verified. No public contract claims payment, real seat lock, delivery messaging, PSTN/SIP, remote media rooms or autonomous confirmation.
+Trip data may be provider-sourced only after that provider is enabled and credentialed. Neither contract claims payment, a real seat lock, delivery messaging, PSTN/SIP, remote media rooms, or autonomous confirmation for the public demo.

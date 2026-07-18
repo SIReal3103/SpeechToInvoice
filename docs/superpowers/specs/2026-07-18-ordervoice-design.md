@@ -1,15 +1,15 @@
 # SpeechToInvoice voice booking design
 
-**Status:** Current design for the tracked planning path.
+**Status:** Historical planning design. Its pilot safety language is a target, not a claim about the shipped public demo.
 
 ## Outcome
 
-SpeechToInvoice is a Vietnamese AI Voice Agent đặt vé xe. A passenger can speak, type, or choose presets for a trip request. The system records final-message evidence, completes a deterministic booking draft, summarizes it, and creates one demo booking code only after explicit confirmation. A customer-care employee can observe the same conversation, reply manually, take over from automation, and confirm when permitted.
+SpeechToInvoice is a Vietnamese AI Voice Agent đặt vé xe. In the shipped browser demo, a customer can speak, type, or choose presets; changed final messages append to aggregate `evidenceMessageIds`, and a supported confirmation keyword or manual staff action creates a deterministic in-memory code. A customer-care employee can observe the same conversation, reply manually, and take over from automation. The field-level/elevated confirmation terms below describe the target pilot only.
 
 ## Product boundary
 
 - Canonical scenario: `Sài Gòn → Đà Lạt`, two passengers, evening departure.
-- Required facts: origin, destination, travel date/time window, passenger count, selected trip, passenger name, Vietnamese phone, total fare, and evidence message identifiers.
+- Target-pilot readiness facts: origin, destination, travel date, passenger count, selected trip, passenger name, and Vietnamese phone. Time window, fare, and seats are derived summary data, not prerequisites. The source-compatible public-demo names are `travelDateLabel`, `phone`, and aggregate `evidenceMessageIds`; the pilot names are `travelDate`, `vietnamesePhone`, and `fieldEvidenceMessageIds`.
 - Browser text and presets are guaranteed controls. Browser recognition and device TTS are optional and always visibly controllable with replay and stop.
 - A code, seat, or **Đã giữ vé** label is demo output only. The demo does not lock inventory, issue a real ticket, take payment, send messages, or start a live phone call.
 
@@ -37,10 +37,10 @@ The browser workspace is the active public transport. Realtime media, provider A
 ## Interaction rules
 
 1. Start a Web Call and select automatic or human mode.
-2. A final passenger message updates draft facts and its evidence.
+2. In the public demo, a final `customer` message can update supported draft facts and append its ID to aggregate evidence; target pilot field-level provenance is separately specified.
 3. Automatic mode proposes a trip and asks only for missing facts; human mode never sends an automatic reply.
-4. When all facts exist, the summary asks for explicit confirmation.
-5. `Tôi xác nhận` produces a deterministic code once; repeating confirmation returns the same result.
+4. When the public-demo readiness values exist, the summary asks for a supported confirmation phrase; the target pilot instead requires a persisted explicit confirmation event.
+5. `Tôi xác nhận` produces a deterministic in-memory code once; repeating the confirmed draft returns the same result, without scoped API-idempotency semantics.
 6. Switching to human mode preserves transcript and draft but stops future automatic replies.
 
 ## UI and accessibility

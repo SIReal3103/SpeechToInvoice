@@ -6,7 +6,7 @@ Rewrite every project Markdown document so it describes one coherent product: **
 
 ## Product definition
 
-SpeechToInvoice provides a two-sided booking workspace. A passenger speaks or types a trip request; an AI agent collects itinerary and passenger details, proposes an available trip, reads back a booking summary, and creates a ticket only after explicit confirmation. A customer-care employee can observe the conversation, reply manually, take over from the agent, and confirm when policy permits.
+SpeechToInvoice provides a two-sided booking workspace. The shipped public demo has a `customer` speak/type/preset request path, an `auto` or `human` mode, a deterministic static trip proposal, aggregate `evidenceMessageIds`, and keyword/manual confirmation that creates an in-memory demo code. A customer-care employee can observe the conversation, reply manually, and take over from the agent. Persisted explicit confirmation, staff authorization, and scoped idempotency are target credentialed-pilot controls, not public-demo capabilities.
 
 The product name remains `SpeechToInvoice` for repository, deployment, and product references. The product does not perform food ordering, restaurant ordering, invoice generation, or autonomous payment.
 
@@ -17,11 +17,11 @@ All Markdown files under repository root, `adrs/`, `docs/`, `specs/`, and `tasks
 The canonical story is:
 
 1. Passenger starts a browser-based voice or text booking conversation.
-2. Agent extracts origin, destination, travel date, passenger count, selected trip, passenger name, and Vietnamese phone number.
+2. The current demo extracts origin, destination, `travelDateLabel`, passenger count, selected trip, passenger name, and `phone`; `timeWindow`, fare, and seats are derived summary/output data.
 3. Agent proposes a static or provider-sourced trip and requests missing information.
-4. Agent reads an evidence-backed summary.
-5. Passenger or authorized staff gives explicit confirmation.
-6. System issues one idempotent booking code; no payment, seat-inventory guarantee, PSTN call, or production media connection is claimed unless enabled.
+4. Agent reads a deterministic summary and appends IDs of changed final customer messages to aggregate evidence.
+5. A supported keyword or manual staff button confirms the in-memory demo draft.
+6. The target pilot (not this demo) uses `agent`/`passenger`, `travelDate`, `vietnamesePhone`, field-level evidence, explicit confirmation events, staff authorization, and server-scoped idempotency. No payment, seat-inventory guarantee, PSTN call, or production media connection is claimed unless enabled.
 
 ## Required coverage
 
@@ -41,7 +41,7 @@ The canonical story is:
 - Use a consistent example: `Sài Gòn → Đà Lạt`, two passengers, evening departure.
 - State browser speech recognition and device TTS as optional enhancements; text and preset input remain reliable fallbacks.
 - State LiveKit, VALSEA, Twilio, OpenAI, Neon, and payment integrations only as seams or pilots unless verified credentials and runtime support exist.
-- Require final-message provenance and explicit confirmation before booking-code issuance.
+- Distinguish the source-compatible public-demo aggregate evidence and keyword/manual confirmation from the target pilot's field-level provenance and explicit confirmation event.
 - Never claim real payment, confirmed live seat inventory, SMS/Zalo delivery, phone calls, or deployed realtime media when not implemented.
 - Remove all references to OrderVoice, food ordering, restaurants, menus, cart, dishes, and invoices as a product capability.
 

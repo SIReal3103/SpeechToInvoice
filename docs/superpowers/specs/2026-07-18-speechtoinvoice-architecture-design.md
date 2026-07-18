@@ -128,13 +128,13 @@ Mỗi cross-runtime payload phải validate bằng schema từ `packages/contrac
 
 Partial transcript được hiển thị nhưng không được mutate booking draft hoặc lưu như final evidence.
 
-### 7.2 Xác nhận vé
+### 7.2 Xác nhận vé — target credentialed-pilot contract
 
-1. Core kiểm tra hành trình, ngày, số khách, chuyến, tên, số điện thoại và số ghế.
+1. Core kiểm tra đúng bảy readiness fields: origin, destination, travel date, passenger count, selected trip, passenger name và Vietnamese phone. Fare, time window và seats là dữ liệu summary được dẫn xuất, không phải điều kiện trước khi xác nhận.
 2. Agent đọc summary từ canonical draft.
 3. Passenger nói xác nhận rõ hoặc staff thực hiện authorized confirmation.
-4. Command mang idempotency key vào transaction.
-5. System phát hành đúng một booking code; retry trả lại cùng kết quả.
+4. Command mang `idempotencyKey`; server suy ra scope từ session, draft và actor, rồi lưu scope cùng request hash và accepted-summary hash trong transaction.
+5. System phát hành đúng một booking code chỉ cho retry cùng scope+cùng payload+tóm tắt; cùng key đổi payload bị từ chối và cùng raw key khác scope bị từ chối. Đây là target pilot, không phải hành vi API của public demo.
 
 ### 7.3 Staff takeover
 

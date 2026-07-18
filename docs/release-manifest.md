@@ -11,9 +11,9 @@ Any displayed booking code, seat assignment, or **Đã giữ vé** label is dete
 | Acceptance criterion | Source path | Verification command |
 |---|---|---|
 | Passenger and care-desk surfaces render in one workspace | `apps/web/src/components/bus-call/bus-call-workspace.tsx` | `pnpm test` |
-| Auto mode collects a deterministic booking draft | `packages/core/src/bus-booking.ts` | `pnpm test` |
-| Final messages retain booking evidence | `apps/web/src/lib/bus-demo.ts`, `packages/contracts/src/index.ts` | `pnpm test` |
-| Confirmation requires complete facts and is idempotent | `packages/core/src/bus-booking.ts` | `pnpm test` |
+| `auto` mode collects a deterministic booking draft | `packages/core/src/bus-booking.ts` | `pnpm test` |
+| Changed final `customer` messages append flat `evidenceMessageIds` | `packages/core/src/bus-booking.ts`, `packages/contracts/src/index.ts` | `pnpm test` |
+| A keyword/manual demo confirmation produces and reuses an in-memory deterministic code | `packages/core/src/bus-booking.ts` | `pnpm test` |
 | Human takeover prevents automatic replies | `apps/web/src/components/bus-call/bus-call-workspace.tsx` | `pnpm test` |
 | Text/preset fallback works without browser speech | `apps/web/src/hooks/use-speech-recognition.ts` | `pnpm test` |
 | Replay and stop controls remain user-triggered | `apps/web/src/lib/device-speech.ts` | `pnpm test` |
@@ -27,6 +27,12 @@ Any displayed booking code, seat assignment, or **Đã giữ vé** label is dete
 | Browser | `pnpm test:e2e` plus a browser check of `/console` at desktop and mobile widths | Demo flow, fallback controls, and responsive layout |
 | Credentialed pilot | Provider-specific credentialed smoke run with recorded date and account scope | Only that named pilot integration |
 | Unavailable integration | Document missing credential, worker, account, or media entitlement | No runtime capability claim |
+
+## Contract boundaries
+
+The current public-demo contract uses `auto`, `customer`, `travelDateLabel`, `phone`, and a flat `evidenceMessageIds` array. It does not persist field-level evidence, explicit confirmation events, staff authorization, or scoped idempotency inputs.
+
+The separately named **target credentialed-pilot safety contract** uses `agent`, `passenger`, `travelDate`, `vietnamesePhone`, and `fieldEvidenceMessageIds`. It adds persisted confirmation/authorization checks and server-derived scoped idempotency with request and accepted-summary hashes. That target is not release evidence for this public demo; its detailed behavior is in [`../specs/api-contracts.md`](../specs/api-contracts.md).
 
 ## Pilot boundaries
 

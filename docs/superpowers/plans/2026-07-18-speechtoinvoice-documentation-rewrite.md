@@ -13,7 +13,7 @@
 - Product name: `SpeechToInvoice`; description: `AI Voice Agent đặt vé xe`.
 - Use Vietnamese for product and demo copy; technical identifiers may remain English.
 - Shared example: `Sài Gòn → Đà Lạt`, two passengers, evening departure.
-- Booking code requires final-message evidence and explicit confirmation.
+- The public demo uses aggregate final-message IDs and keyword/manual confirmation; field-level evidence and explicit confirmation are target-pilot controls only.
 - Browser STT/TTS is optional; typed and preset input remains fallback.
 - LiveKit, VALSEA, Twilio, LLM/TTS, Neon and payment remain pilot seams unless verified.
 - Do not claim payment, live-seat guarantees, SMS/Zalo, PSTN or production realtime media.
@@ -56,11 +56,11 @@
 
 - [ ] **Step 1: Rewrite product identity and workflow**
 
-Define passenger, customer-care employee and bus operator. Document two-sided browser Web Call, auto/human modes, route discovery, trip proposal, passenger collection, summary, explicit confirmation, one idempotent booking code and staff takeover. Remove prior product capability language.
+Define customer, customer-care employee and bus operator. Document the two-sided browser Web Call, `auto`/`human` modes, route discovery, trip proposal, passenger collection, deterministic summary, keyword/manual demo confirmation and staff takeover. Separately name explicit confirmation, authorization and scoped idempotency as target-pilot controls. Remove prior product capability language.
 
 - [ ] **Step 2: Rewrite contracts and scope**
 
-Define final passenger message, call session, ordered messages, origin, destination, date, passenger count, selected trip, passenger name, Vietnamese phone number, evidence IDs, booking state and booking code. State repeated confirmation returns existing code. Exclude payment, real seat lock, delivery messaging, PSTN/SIP and autonomous confirmation.
+Define source-compatible public-demo `customer` messages, `travelDateLabel`, `phone`, aggregate `evidenceMessageIds`, booking state and in-memory code reuse. Separately version the pilot `passenger`, `travelDate`, `vietnamesePhone`, `fieldEvidenceMessageIds`, persisted confirmation and scoped idempotency contract. Both use the same seven readiness concepts—origin, destination, travel date, passenger count, selected trip, passenger name, Vietnamese phone—while fare, time window and seats are derived summary data. Exclude payment, real seat lock, delivery messaging, PSTN/SIP and autonomous confirmation.
 
 - [ ] **Step 3: Preserve runnable commands**
 

@@ -1,17 +1,17 @@
 # SpeechToInvoice bus-ticket voice-demo design
 
 **Date:** 2026-07-18  
-**Status:** Current design for the tracked planning path
+**Status:** Historical design for the shipped browser demo; target pilot safety controls are documented separately.
 
 ## Goal
 
-Deliver a repeatable Vietnamese bus-ticket conversation in a single browser workspace. The interface shows the passenger and customer-care roles together, works with no provider credential, and demonstrates a safe transition from request to evidence-backed, explicitly confirmed demo code.
+Deliver a repeatable Vietnamese bus-ticket conversation in a single browser workspace. The interface shows the customer and customer-care roles together, works with no provider credential, and demonstrates the shipped deterministic transition from request to an aggregate-evidence, keyword/manual-confirmed demo code.
 
 ## Scenario
 
 1. Passenger starts the Web Call and says or enters `Sài Gòn đi Đà Lạt, 2 người`.
 2. Automatic mode proposes the 22:00 evening trip; the passenger selects it.
-3. Passenger supplies name and phone; the UI renders a summary with journey, count, fare, and evidence.
+3. Customer supplies name and phone; the UI renders a summary with journey, count, fare, and aggregate message IDs.
 4. Passenger says `Tôi xác nhận`; the UI shows one deterministic code.
 5. A repeated confirmation reuses that code.
 6. Switching to human mode keeps the transcript and draft, while only staff can reply and confirm.
@@ -24,17 +24,17 @@ Deliver a repeatable Vietnamese bus-ticket conversation in a single browser work
 | Deterministic catalog and state machine | Repeatable tests and truthful no-key behavior |
 | Text/presets first | Guaranteed fallback when microphone permission or browser APIs fail |
 | Optional device speech | Useful enhancement only after user interaction; replay and stop are always visible |
-| Explicit confirmation | Prevents an inferred request from producing a booking result |
+| Keyword/manual demo confirmation | Prevents the supported parser from issuing a result before the readiness check; it is not a persisted explicit-confirmation event |
 
 ## Domain rules
 
-The demo supports a static Sài Gòn → Đà Lạt catalog with an evening sleeper option and an alternative. The state machine progresses through `collecting`, `trip_proposed`, `awaiting_confirmation`, and `confirmed`. Final passenger messages may update facts only with provenance. A complete draft needs route, trip, count, name, phone, and fare before confirmation is enabled.
+The demo supports a static Sài Gòn → Đà Lạt catalog with an evening sleeper option and an alternative. The state machine progresses through `collecting`, `trip_proposed`, `awaiting_confirmation`, and `confirmed`. Final `customer` messages may update supported facts and append to flat `evidenceMessageIds`. The readiness values are origin, destination, `travelDateLabel`, passenger count, selected trip, passenger name, and `phone`; fare, time window, and seats are derived summary/output data, not prerequisites.
 
 The result is not an inventory hold or issued ticket. There is no payment, delivery, phone/SIP call, remote two-device call, or live provider connection in the public demo.
 
 ## Pilot seam
 
-LiveKit, external ASR/TTS, telephony, and database persistence remain credentialed pilots. A pilot needs its own server-side credentials, durable worker/runtime, health checks, and recorded smoke evidence before it is described as operational.
+LiveKit, external ASR/TTS, telephony, and database persistence remain credentialed pilots. The target pilot adds `agent`/`passenger` roles, `travelDate`, `vietnamesePhone`, per-field `fieldEvidenceMessageIds`, persisted confirmation/authorization, and scoped idempotency. It needs its own server-side credentials, durable worker/runtime, health checks, and recorded smoke evidence before it is described as operational.
 
 ## Verification
 

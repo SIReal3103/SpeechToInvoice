@@ -10,20 +10,20 @@ Maintain the foundation for SpeechToInvoice, a Vietnamese AI Voice Agent đặt 
 
 | Area | Responsibility |
 |---|---|
-| `packages/contracts/src/index.ts` | Typed call, message, trip, booking, evidence, and confirmation contracts |
-| `packages/core/src/bus-booking.ts` | Static catalog, deterministic draft progression, confirmation gate, duplicate-confirm reuse |
+| `packages/contracts/src/index.ts` | Typed current-demo call, message, trip, booking, and aggregate-evidence contracts |
+| `packages/core/src/bus-booking.ts` | Static catalog, deterministic draft progression, keyword/manual confirmation gate, in-memory duplicate-confirm reuse |
 | `apps/web/src/components/bus-call/` | Passenger and care-desk surfaces, transcript, facts, mode switching |
 | `apps/web/src/hooks/use-speech-recognition.ts` | Optional browser recognition with visible fallback |
 | `apps/web/src/lib/device-speech.ts` | User-triggered device speech, replay, and stop |
 
 ## Delivery rules
 
-1. Preserve final-message provenance; partial input cannot create a booking fact.
-2. Require route, passenger count, selected evening trip, name, phone, fare, and explicit confirmation before a code.
-3. Repeated confirmation must return the first deterministic code.
+1. Preserve the public demo's aggregate final-message IDs; partial input cannot update the supported draft parser.
+2. Require origin, destination, `travelDateLabel`, passenger count, selected trip, passenger name, and `phone` before a code. Fare, time window, and seats are derived summary data, not prerequisites.
+3. A keyword/manual confirmation reuses the first deterministic code within the confirmed in-memory draft; it is not a persisted explicit event or scoped idempotency contract.
 4. Human takeover preserves conversation state and prevents future automatic messages.
 5. Text and presets remain complete controls when speech is unavailable.
-6. Treat all provider integrations as pilots until a credentialed runtime check is recorded.
+6. Treat all provider integrations and the target per-field-evidence/authorization/scoped-idempotency safety contract as pilots until a credentialed runtime check is recorded.
 7. Never represent the simulated code, seat, or status label as a real inventory reservation or ticket.
 
 ## Verification
