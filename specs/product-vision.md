@@ -1,38 +1,41 @@
-# Product Vision — VéĐi
+# Product Vision — SpeechToInvoice / VéĐi
 
 ## Purpose
 
-VéĐi is a Vietnamese voice-assisted bus-ticket workspace. It lets a passenger ask for a trip naturally while customer-care staff watch the same conversation, take over when needed, and confirm a reviewable booking. The hackathon demo prioritizes a complete, repeatable Web Call over unavailable phone or LiveKit credentials.
+SpeechToInvoice là AI Voice Agent đặt vé xe cho nhà xe khách liên tỉnh Việt Nam. Sản phẩm biến cuộc gọi tiếng Việt thực tế thành booking có cấu trúc: staff nhận phiên, theo dõi transcript, tự trả lời hoặc trao quyền Agent; Agent hỏi và tự điền field còn thiếu; booking chỉ được xác nhận qua safety gate.
 
 ## Users
 
 | User | Need | Product outcome |
 |---|---|---|
-| Passenger | Book a suitable trip without navigating a long form | Conversational route search, clear fare, seats and confirmation code |
-| Customer-care employee | See what the passenger asked and intervene safely | Shared transcript, extracted booking, human mode and explicit confirmation |
-| Bus operator | Demonstrate automation without losing operational control | Auto-agent mode, staff takeover, evidence and deterministic booking rules |
+| Hành khách | Đặt chuyến nhanh bằng giọng nói tự nhiên | Được hỏi đúng field thiếu, nhận chuyến phù hợp, nghe summary và xác nhận rõ ràng. |
+| Nhân viên chăm sóc khách hàng | Nhận cuộc gọi, giám sát và can thiệp an toàn | Incoming queue, live transcript, suggestion, Agent delegation, takeover và evidence-backed booking. |
+| Điều phối/quản lý nhà xe | Kiểm soát vận hành nhiều phiên và dữ liệu chuyến | Dashboard, audit, metrics, tuyến/chuyến/giá/ghế được version và cập nhật hằng ngày. |
 
-## Principles
+## Product principles
 
-1. Two sides remain visible: passenger experience and customer-care control.
-2. Agent automation is a mode, not an irreversible handoff; staff can take over without losing state.
-3. A final customer message may update the draft; provisional speech may not.
-4. Explicit confirmation is required before a booking code is issued.
-5. Provider readiness is truthful. The zero-key demo never claims a real phone or LiveKit connection.
-6. Preset and text controls always work; browser speech is progressive enhancement.
+1. Staff nhận và sở hữu session trước khi Agent có reply authority.
+2. Agent delegation có scope, revocable và audit; handoff không mất transcript hoặc booking state.
+3. VALSEA ASR nằm trên production voice path; browser speech chỉ là labeled fallback.
+4. Chỉ final caller message mới điền hoặc sửa booking facts.
+5. Mọi machine-extracted value giữ message ID, exact quote, confidence, source và revision.
+6. Catalog/rules quyết định chuyến, giá và validation; LLM không bịa inventory hoặc chính sách.
+7. Summary, explicit confirmation, authorization và scoped idempotency chặn booking issuance.
+8. Provider failure luôn degrade về Human/text path, không tạo success claim giả.
 
-## MVP success measures
+## Success scenario
 
-- Complete Sài Gòn → Đà Lạt booking for two passengers in under two minutes.
-- Demonstrate both `Nhân viên` and `Agent tự động` modes.
-- Auto agent proposes a trip, collects passenger details, reads a summary and confirms once.
-- Human mode sends no automatic reply and permits explicit staff response.
-- Every extracted value links to at least one customer message.
-- Demo works on deployed Vercel without provider credentials and at desktop/mobile widths.
+Hành khách gọi đặt hai vé Sài Gòn → Đà Lạt. Dashboard báo cuộc gọi mới; nhân viên nhận rồi bấm **Trao quyền Agent**. VALSEA tạo final transcript; Agent tự điền hành trình, ngày/giờ, số khách, tên, phone và điểm đón/trả, hỏi phần còn thiếu, đề xuất chuyến từ catalog và đọc summary. Nhân viên theo dõi evidence, takeover khi cần. Confirmation hợp lệ tạo đúng một booking code; retry không tạo booking thứ hai.
+
+## Delivery profiles
+
+- **Local/public fallback:** `/call` và `/staff` trong hai tab cùng browser, text/preset và optional browser speech; không claim VALSEA/LiveKit/Neon live.
+- **Credentialed pilot:** hai thiết bị qua LiveKit, separate Agent worker, VALSEA-first STT/TTS và Neon persistence sau consent/credential smoke.
+- **Target operations:** incoming queue/assignment, enterprise dashboard và nhà xe quản trị catalog hằng ngày.
 
 ## Scope
 
-Included: two-sided Web Call workspace, deterministic bus catalog and agent, text/preset input, optional browser speech recognition, device TTS, staff takeover, evidence-backed booking draft, idempotent demo confirmation, Apple-like shared UI, tests and production deployment.
+Included target: incoming call intake, staff acceptance, Human/Agent authority, LiveKit pilot transport, VALSEA-first ASR, live transcript, evidence-backed slot filling, suggestions, confirmation/idempotency, dashboard, catalog management, persistence/audit và safe fallback.
 
-Excluded: payment, real seat inventory lock, SMS/Zalo delivery, PSTN/SIP, remote two-device audio, production LiveKit deployment without project credentials, and autonomous purchase without explicit confirmation.
+Excluded until separately verified: payment, real seat lock, PSTN/SIP, Zalo raw call audio, delivery messaging và autonomous confirmation.
 
