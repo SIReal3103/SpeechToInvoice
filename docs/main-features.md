@@ -14,24 +14,35 @@ Tài liệu này mô tả **target product**. Một tính năng chỉ được x
 |---|---|
 | Vertical | Nhà xe khách liên tỉnh tại Việt Nam |
 | Người dùng trực tiếp | Hành khách, nhân viên chăm sóc khách hàng/tổng đài, điều phối viên, quản lý nhà xe |
-| Workflow chính | Tiếp nhận cuộc gọi đặt vé → hiểu nhu cầu → tìm chuyến → thu thập thông tin → kiểm tra dữ liệu → xác nhận → tạo mã đặt vé |
+| Workflow chính | Cuộc gọi đến → dashboard thông báo → nhân viên nhận → nhân viên trả lời hoặc trao quyền Agent → thu thập thông tin → kiểm tra → xác nhận → tạo mã đặt vé |
 | Workflow doanh nghiệp | Khai báo nhà xe → cập nhật tuyến/chuyến/giá/ghế hằng ngày → theo dõi hội thoại và đơn đặt vé → xử lý ngoại lệ |
 | Kết quả workflow-ready | `BookingDraft` có dữ liệu, nguồn bằng chứng, trạng thái kiểm tra và quyền xác nhận; không chỉ là transcript sạch |
 
 ### Luồng nghiệp vụ chuẩn
 
-1. Hành khách gọi hoặc tham gia Web Call và nói tiếng Việt tự nhiên, kể cả giọng vùng miền, VN/EN code-switching hoặc âm thanh nhiễu.
-2. Audio được chuẩn hóa và gửi đến **VALSEA ASR endpoint** để tạo partial transcript và final transcript có dấu tiếng Việt.
-3. Semantic/workflow layer trích xuất ý định, tuyến, ngày đi, giờ đi, số khách, loại ghế, họ tên và số điện thoại từ final transcript.
-4. Agent đối chiếu dữ liệu nhà xe, tìm chuyến phù hợp và hỏi tiếp đúng trường còn thiếu hoặc mơ hồ.
-5. Nhân viên theo dõi transcript live, xem bằng chứng cho từng trường, dùng gợi ý trả lời, tiếp quản cuộc gọi hoặc trao lại quyền để Agent tự trả lời theo gợi ý đã qua policy check.
-6. Khi đủ dữ liệu, hệ thống đọc lại tóm tắt đặt vé và yêu cầu xác nhận rõ ràng.
-7. Hành khách hoặc nhân viên được ủy quyền xác nhận. Hệ thống kiểm tra lần cuối và tạo đúng một mã đặt vé idempotent.
-8. Booking, transcript final, bằng chứng và audit log xuất hiện trên dashboard doanh nghiệp.
+1. Hành khách gọi đến nhà xe. Dashboard phát thông báo cuộc gọi mới và đưa phiên vào hàng đợi `ringing`.
+2. Nhân viên bấm **Nhận cuộc gọi**. Hệ thống gán session cho nhân viên và mở workspace có transcript, booking draft cùng dữ liệu nhà xe.
+3. Nhân viên chọn tự trả lời hoặc bấm **Trao quyền Agent**. Agent chỉ được tự trả lời sau thao tác cấp quyền rõ ràng cho session đó.
+4. Sau khi cuộc gọi được nhận, audio tiếng Việt tự nhiên—kể cả giọng vùng miền, VN/EN code-switching hoặc âm thanh nhiễu—được chuẩn hóa và gửi đến **VALSEA ASR endpoint**.
+5. Semantic/workflow layer trích xuất ý định và tự điền tuyến, ngày đi, giờ đi, số khách, loại ghế, họ tên cùng số điện thoại từ final transcript.
+6. Nếu được trao quyền, Agent đối chiếu dữ liệu nhà xe, tự trả lời theo suggestion đã qua policy check và hỏi tiếp đúng field còn thiếu hoặc mơ hồ.
+7. Nhân viên theo dõi transcript live, evidence và tiến độ; có thể takeover hoặc trao lại quyền Agent mà không mất trạng thái.
+8. Khi đủ dữ liệu, hệ thống đọc lại tóm tắt đặt vé và yêu cầu xác nhận rõ ràng.
+9. Hành khách hoặc nhân viên được ủy quyền xác nhận. Hệ thống kiểm tra lần cuối và tạo đúng một mã đặt vé idempotent.
+10. Booking, transcript final, bằng chứng, lịch sử nhận cuộc gọi và thay đổi quyền xuất hiện trên dashboard doanh nghiệp.
 
 ## 3. Tính năng chính
 
-### 3.1. VALSEA-first Vietnamese speech recognition
+### 3.1. Thông báo và nhận cuộc gọi đến
+
+- Dashboard phát thông báo realtime khi có cuộc gọi mới, gồm caller ID khi được phép, nguồn cuộc gọi, thời điểm và thời gian chờ.
+- Cuộc gọi mới vào hàng đợi `ringing`; cơ chế assignment bảo đảm một nhân viên sở hữu phiên tại một thời điểm.
+- Nút **Nhận cuộc gọi** chuyển phiên sang `accepted_by_staff` và mở workspace của đúng session.
+- Sau khi nhận, nhân viên có hai lựa chọn rõ: **Nhân viên trả lời** hoặc **Trao quyền Agent**.
+- Agent không được tự trả lời cuộc gọi trước khi nhân viên bấm **Trao quyền Agent**.
+- Nếu không nhân viên nào nhận trong ngưỡng cấu hình, hệ thống nhắc lại hoặc escalates theo chính sách nhà xe; không tự giả lập cuộc gọi đã được xử lý.
+
+### 3.2. VALSEA-first Vietnamese speech recognition
 
 - Gọi VALSEA ASR cho mọi luồng giọng nói dùng để chấm demo; Browser SpeechRecognition chỉ là fallback phát triển, không dùng làm bằng chứng đáp ứng đề.
 - Nhận dạng tiếng Việt có dấu và giữ nguyên dấu thanh trong final transcript.
@@ -40,7 +51,7 @@ Tài liệu này mô tả **target product**. Một tính năng chỉ được x
 - Hiển thị partial transcript để theo dõi gần thời gian thực, nhưng chỉ final transcript mới được phép cập nhật booking.
 - Cho phép phát lại file audio mẫu có consent khi môi trường demo không có cuộc gọi thật.
 
-### 3.2. Live transcript cho nhân viên
+### 3.3. Live transcript cho nhân viên
 
 - Hiển thị hội thoại theo speaker: hành khách, Agent và nhân viên.
 - Cập nhật partial transcript tức thời; đánh dấu rõ nội dung chưa final.
@@ -48,7 +59,7 @@ Tài liệu này mô tả **target product**. Một tính năng chỉ được x
 - Đánh dấu đoạn có độ tin cậy thấp, nhiễu hoặc mơ hồ để nhân viên xác minh.
 - Lưu final transcript cùng timestamp, speaker, source và ASR provider phục vụ audit.
 
-### 3.3. Agent hiểu ý định và điền phiếu đặt vé
+### 3.4. Agent hiểu ý định và điền phiếu đặt vé
 
 AI agents biến transcript thành `BookingDraft` có schema, gồm:
 
@@ -62,7 +73,7 @@ AI agents biến transcript thành `BookingDraft` có schema, gồm:
 
 Mỗi giá trị do hành khách cung cấp phải gắn với evidence từ final passenger message. Agent hoặc nhân viên có thể đề xuất correction, nhưng correction chỉ trở thành dữ liệu đặt vé sau khi hành khách xác nhận trong final message mới. Agent không được tự bịa giá, lịch chạy, số ghế hoặc thông tin hành khách.
 
-### 3.4. Slot filling và điều hướng tự điền field
+### 3.5. Slot filling và điều hướng tự điền field
 
 - Sau mỗi final passenger message, tự trích xuất và điền mọi field có evidence; hành khách hoặc nhân viên không phải nhập lại dữ liệu đã nói.
 - Tính lại danh sách field còn thiếu, sai hoặc mơ hồ sau mỗi lượt hội thoại.
@@ -74,7 +85,7 @@ Mỗi giá trị do hành khách cung cấp phải gắn với evidence từ fin
 - Hỗ trợ sửa thông tin giữa cuộc gọi; giá trị mới thay giá trị cũ nhưng vẫn giữ audit trail.
 - Chỉ chuyển sang `awaiting_confirmation` khi toàn bộ field bắt buộc hợp lệ và có evidence từ final passenger message.
 
-### 3.5. Gợi ý trả lời và quyền tự động gửi
+### 3.6. Gợi ý trả lời và quyền tự động gửi
 
 - Tạo câu trả lời dựa trên transcript, booking draft, catalog chuyến và chính sách nhà xe.
 - Gợi ý câu hỏi tiếp theo để lấy đủ field còn thiếu.
@@ -85,10 +96,11 @@ Mỗi giá trị do hành khách cung cấp phải gắn với evidence từ fin
 - Hệ thống ghi suggestion gốc, nội dung thực gửi, mode, actor và policy result vào audit log.
 - Không tự hứa giữ ghế, hoàn tiền hoặc chính sách ngoài dữ liệu doanh nghiệp đã cấu hình.
 
-### 3.6. Agent tự trả lời, human takeover và trao quyền lại
+### 3.7. Agent tự trả lời, human takeover và trao quyền lại
 
-- **Agent mode:** Agent tự hỏi, trả lời, đề xuất chuyến và hướng dẫn khách hoàn thiện thông tin.
+- **Quyền mặc định:** nhân viên vừa nhận cuộc gọi giữ reply authority.
 - **Human mode:** nhân viên tự trả lời, có transcript và AI suggestions hỗ trợ.
+- **Agent mode:** chỉ bắt đầu sau khi nhân viên bấm **Trao quyền Agent**; Agent tự hỏi, trả lời, đề xuất chuyến và hướng dẫn khách hoàn thiện thông tin.
 - **Takeover:** nhân viên tiếp quản bất kỳ lúc nào mà không mất transcript, booking draft hoặc bằng chứng.
 - **Delegate to Agent:** sau khi takeover, nhân viên có thể trao lại quyền trả lời cho Agent trong cùng session và chọn mức `staff_approve_send` hoặc `delegated_auto_reply`.
 - Handoff hoạt động hai chiều `agent → human → agent`; mọi lần đổi quyền phải lưu actor, thời điểm, lý do và scope.
@@ -98,7 +110,7 @@ Mỗi giá trị do hành khách cung cấp phải gắn với evidence từ fin
 - Agent phải chuyển cho người thật khi confidence thấp, khách yêu cầu, có tranh chấp hoặc hành động vượt quyền.
 - Agent không được tự xác nhận thay hành khách; delegated reply authority không bao gồm confirmation authority.
 
-### 3.7. Field validation và xác nhận đơn hàng
+### 3.8. Field validation và xác nhận đơn hàng
 
 Trước khi phát hành mã đặt vé, hệ thống phải kiểm tra:
 
@@ -112,10 +124,14 @@ Trước khi phát hành mã đặt vé, hệ thống phải kiểm tra:
 
 Xác nhận lặp lại phải trả về cùng booking code, không tạo đơn trùng. Khi có kết nối inventory thật, bước giữ ghế phải là transaction riêng và trả lỗi rõ nếu ghế vừa hết.
 
-### 3.8. Dashboard doanh nghiệp
+### 3.9. Dashboard doanh nghiệp
 
 Dashboard dành cho quản lý và nhân viên nhà xe gồm:
 
+- thông báo realtime bằng hình ảnh/âm thanh cho cuộc gọi mới và nút **Nhận cuộc gọi**;
+- hàng đợi theo trạng thái `ringing`, `accepted_by_staff`, `human_active`, `agent_delegated`, `needs_human` và `ended`;
+- assignment rõ nhân viên đang sở hữu session, tránh hai người cùng nhận;
+- nút **Nhân viên trả lời**, **Trao quyền Agent**, **Takeover** và **Thu hồi quyền Agent** ngay trong workspace;
 - tổng quan số cuộc gọi, tỷ lệ hoàn tất, tỷ lệ Agent xử lý, tỷ lệ human takeover và lý do thất bại;
 - danh sách hội thoại đang diễn ra với live transcript và trạng thái booking;
 - hàng đợi các phiên cần nhân viên xử lý;
@@ -125,7 +141,7 @@ Dashboard dành cho quản lý và nhân viên nhà xe gồm:
 - phân quyền quản trị, điều phối, chăm sóc khách hàng và chỉ đọc;
 - cấu hình consent, retention và quyền truy cập dữ liệu.
 
-### 3.9. Quản trị nhà xe và cập nhật hằng ngày
+### 3.10. Quản trị nhà xe và cập nhật hằng ngày
 
 - Nhập thông tin nhà xe, chi nhánh, hotline, chính sách và khu vực phục vụ.
 - Quản lý tuyến, điểm đón/trả, lịch chạy, loại xe, loại ghế, giá và sức chứa.
@@ -134,7 +150,7 @@ Dashboard dành cho quản lý và nhân viên nhà xe gồm:
 - Validate dữ liệu trước khi publish; ngăn tuyến thiếu điểm, giá âm, lịch trùng hoặc sức chứa không hợp lệ.
 - Agent chỉ đọc phiên bản catalog đã publish; thay đổi nháp không ảnh hưởng cuộc gọi đang chạy.
 
-### 3.10. Multilingual và code-switching
+### 3.11. Multilingual và code-switching
 
 - Bắt buộc xử lý tiếng Việt với VN/EN code-switching trong cùng câu.
 - Giữ nguyên từ tiếng Anh và dấu tiếng Việt trong transcript cũng như booking evidence.
@@ -144,8 +160,20 @@ Dashboard dành cho quản lý và nhân viên nhà xe gồm:
 ## 4. Kiến trúc AI có thể giải thích
 
 ```text
-Web Call / telephony / consented audio replay
+Incoming call / Web Call / consented audio replay
                     |
+                    v
+       Business dashboard notification
+                    |
+                    v
+       Staff accepts + owns call session
+                    |
+          +---------+----------+
+          |                    |
+          v                    v
+     Human reply       Delegate reply to Agent
+          |                    |
+          +---------+----------+
                     v
        Audio normalization + session metadata
                     |
@@ -190,7 +218,9 @@ Semantic layer có thể dùng thêm VALSEA semantic/workflow endpoint hoặc lo
 ## 5. Trạng thái và nguyên tắc an toàn
 
 ```text
-call:    idle → connected → ended
+call: incoming → ringing → accepted_by_staff → connected → ended
+
+reply_authority: staff ↔ agent_delegated
 
 booking: collecting
              ↓
@@ -205,6 +235,7 @@ exception: any active state → needs_human
 
 - Partial transcript không được cập nhật field hoặc xác nhận đơn.
 - Final transcript mới được đưa vào semantic extraction.
+- Nhân viên phải nhận session trước; Agent chỉ có reply authority sau sự kiện delegation hợp lệ.
 - LLM không tạo giá, lịch, ghế hoặc booking code ngoài tool/schema được phép.
 - Xác nhận luôn cần explicit intent và actor hợp lệ.
 - Mọi correction, takeover và delegation phải giữ before/after value hoặc mode, actor, scope và thời điểm.
@@ -220,7 +251,7 @@ exception: any active state → needs_human
 | Tonal diacritics preserved | Transcript final và evidence lưu Unicode tiếng Việt đầy đủ | So sánh audio với transcript hiển thị trên UI |
 | Embedded English not dropped | Code-switch-aware transcript và semantic extraction | Câu test chứa thuật ngữ tiếng Anh trong cùng câu tiếng Việt |
 | Workflow-ready output | Transcript được chuyển thành `BookingDraft`, validation, summary và booking code | UI hiển thị structured fields, evidence, field status và confirmation |
-| Human/Agent orchestration | Handoff hai chiều; nhân viên có thể trao quyền Agent tự gửi suggestion và tiếp tục slot filling | Demo `agent → human → agent`, audit đủ actor/scope; Agent dừng trước confirmation |
+| Incoming call và Human/Agent orchestration | Dashboard báo cuộc gọi; nhân viên nhận rồi mới trả lời hoặc trao quyền Agent; handoff hai chiều | Demo `ringing → accepted_by_staff → agent_delegated → human → agent`, audit đủ actor/scope; Agent dừng trước confirmation |
 | Ít nhất một semantic layer bổ sung | VALSEA semantic endpoint hoặc own schema-constrained logic + deterministic core | Trace transcript → extracted fields → validation → state transition |
 | Named vertical and workflow | Nhà xe khách liên tỉnh; tiếp nhận cuộc gọi đặt vé | Nêu trên slide mở đầu, README và demo script |
 | Near-real-time | Partial transcript, incremental UI và Agent response | Đo ASR final latency, semantic latency, time-to-first-reply |
@@ -247,18 +278,21 @@ Mỗi sample cần `sampleId`, consent/source, accent/noise tag, expected critic
 
 Một demo hợp lệ phải hoàn thành end-to-end:
 
-1. Chọn hoặc thu một sample tiếng Việt khó, không dùng clean studio clip làm mẫu duy nhất.
-2. Hiển thị sample ID và điều kiện accent/code-switch/noise.
-3. Gửi audio thật đến VALSEA ASR; không thay bằng transcript preset.
-4. Hiển thị partial/final transcript, giữ dấu tiếng Việt và từ tiếng Anh.
-5. Chuyển final transcript thành booking fields có evidence.
-6. Agent hỏi trường thiếu hoặc xử lý field mơ hồ.
-7. Nhân viên xem live transcript, takeover, rồi trao lại quyền để Agent tự gửi suggestion và tiếp tục điền field còn thiếu.
-8. Đối chiếu dữ liệu với catalog nhà xe đã publish.
-9. Đọc lại tóm tắt và nhận explicit confirmation.
-10. Tạo một booking code; xác nhận lặp lại không tạo đơn thứ hai.
-11. Hiển thị booking cùng audit trail trên dashboard.
-12. Công bố latency, lỗi nhận dạng quan trọng và giới hạn còn lại.
+1. Tạo incoming-call event; dashboard nhà xe phải phát thông báo và hiển thị session ở trạng thái `ringing`.
+2. Nhân viên bấm **Nhận cuộc gọi**; UI hiển thị đúng session owner.
+3. Nhân viên bấm **Trao quyền Agent**; trước thao tác này Agent không được tự gửi phản hồi.
+4. Chọn hoặc thu một sample tiếng Việt khó, không dùng clean studio clip làm mẫu duy nhất.
+5. Hiển thị sample ID và điều kiện accent/code-switch/noise.
+6. Gửi audio thật đến VALSEA ASR; không thay bằng transcript preset.
+7. Hiển thị partial/final transcript, giữ dấu tiếng Việt và từ tiếng Anh.
+8. Chuyển final transcript thành booking fields có evidence.
+9. Agent tự trả lời, hỏi field thiếu và tiếp tục tự điền đến khi booking đủ dữ liệu.
+10. Nhân viên xem live transcript, takeover, rồi có thể trao lại quyền Agent.
+11. Đối chiếu dữ liệu với catalog nhà xe đã publish.
+12. Đọc lại tóm tắt và nhận explicit confirmation.
+13. Tạo một booking code; xác nhận lặp lại không tạo đơn thứ hai.
+14. Hiển thị booking, lịch sử nhận cuộc gọi và handoff audit trên dashboard.
+15. Công bố latency, lỗi nhận dạng quan trọng và giới hạn còn lại.
 
 ### Chỉ số pilot
 
